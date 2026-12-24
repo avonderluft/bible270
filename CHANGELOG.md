@@ -4,13 +4,22 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-24
+
+### Changed
+
+- split Plus95 into three daily portions: Gospels & Acts, Epistles & Revelation, and Psalms & Proverbs
+
+**Upgrade:** Days 1–270 are unchanged. Existing Plus95 check-offs are not remapped. Relink sync connections created with the old 365-day schedule after upgrading both sites.
+
+## [1.22.0] - 2026-11-24
+
 ### Added
 
 - print a black-and-white reading checklist sized to use two sheets
 
 ### Changed
 
-- split Plus95 into three daily portions: Gospels & Acts, Epistles & Revelation, and Psalms & Proverbs
 - put today links beside reading actions and compact the partially read list
 
 ### Fixed
@@ -967,7 +976,9 @@ This is the initial public release.
 
 - Email sign-in requires working Action Mailer delivery in the host application. Set `config.mailer_from`; delivery is inline by default, or set `email_sign_in_deliver_later` when a queue backend is available.
 
-[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.21.0...main
+[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.23.0...main
+[1.23.0]: https://github.com/avonderluft/bible270/compare/v1.22.0...v1.23.0
+[1.22.0]: https://github.com/avonderluft/bible270/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/avonderluft/bible270/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/avonderluft/bible270/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/avonderluft/bible270/compare/v1.18.1...v1.19.0
