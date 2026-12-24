@@ -63,7 +63,10 @@ if RAILS_LOADED
       assert_equal @on, reader.reload.last_daily_reminder_sent_on
       assert_equal 1, ActionMailer::Base.deliveries.size
       assert_equal [reader.email], ActionMailer::Base.deliveries.last.to
-      assert_match(%r{day 7}i, ActionMailer::Base.deliveries.last.subject)
+      mail = ActionMailer::Base.deliveries.last
+      assert_match(%r{day 7}i, mail.subject)
+      assert_equal ['Old Testament:', 'New Testament:', 'Psalms & Proverbs:'],
+                   Nokogiri::HTML(mail.html_part.body.decoded).css('li strong').map(&:text)
     end
 
     def test_skips_a_reader_before_the_chosen_time
@@ -186,8 +189,15 @@ if RAILS_LOADED
       assert_equal @on, reader.reload.last_daily_reminder_sent_on
       mail = ActionMailer::Base.deliveries.last
       assert_match(%r{day 271}i, mail.subject)
-      assert_includes mail.text_part.body.decoded, Bible270::Plan.readings_for(271).fetch('nt')
+      readings = Bible270::Plan.readings_for(271)
+      lines = ["Gospels & Acts: #{readings.fetch('ga')}", "Epistles & Revelation: #{readings.fetch('ep')}",
+               "Psalms & Proverbs: #{readings.fetch('pp')}"]
+      assert_equal lines, mail.text_part.body.decoded.lines.map(&:strip).grep(%r{\A(?:Gospels|Epistles|Psalms)})
+      html = Nokogiri::HTML(mail.html_part.body.decoded)
+      assert_equal lines, html.css('li').map(&:text)
+      refute_match(%r{(?:Old|New) Testament:}, mail.text_part.body.decoded)
       assert_includes mail.text_part.body.decoded, '/day/271'
+      assert html.at_css('a[href$="/day/271"]')
     end
 
     def test_reminds_for_partial_day_365_skips_complete_day_365_and_stops_after_the_end

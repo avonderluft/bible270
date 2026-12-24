@@ -68,7 +68,14 @@ if RAILS_LOADED
     def test_extension_checkoffs_update_day_progress_track_bars_and_community
       update_plus95(true)
       sign_in_as(@reader)
-      Bible270::Plan.present_tracks(MIXED_DAY).each do |track|
+      Bible270::Plan.parts_for(MIXED_DAY, 'ga').each_index do |part|
+        post "#{day_path(MIXED_DAY)}/toggle/ga/#{part}", params: { checked: '1' }, headers: TURBO
+        assert_response :success
+      end
+      get "#{mount}/progress"
+      assert_select ".b270-next-steps a[href='#{day_path(MIXED_DAY)}#reading_#{MIXED_DAY}_ep']"
+
+      %w[ep pp].each do |track|
         Bible270::Plan.parts_for(MIXED_DAY, track).each_index do |part|
           post "#{day_path(MIXED_DAY)}/toggle/#{track}/#{part}", params: { checked: '1' }, headers: TURBO
           assert_response :success
@@ -80,8 +87,11 @@ if RAILS_LOADED
 
       get "#{mount}/progress"
       assert_select '.b270-bignum .of', text: 'of 365 days complete'
-      assert_select '.b270-tracks .val' do |bars|
-        assert_equal %w[0/270 1/365 1/365], bars.map(&:text)
+      assert_select '.b270-tracks .b270-tm' do |bars|
+        assert_equal({
+                       'Old Testament' => '0/270', 'New Testament' => '0/270', 'Psalms & Proverbs' => '1/365',
+                       'Gospels & Acts' => '1/95', 'Epistles & Revelation' => '1/95'
+                     }, bars.to_h { |bar| [bar.at_css('.lab').text, bar.at_css('.val').text] })
       end
 
       get "#{mount}/community"
@@ -93,8 +103,12 @@ if RAILS_LOADED
 
       update_plus95(false)
       assert_no_difference('Bible270::Checkoff.count') do
-        post "#{day_path(MIXED_DAY)}/toggle/nt/0", params: { checked: '0' }, headers: TURBO
+        post "#{day_path(MIXED_DAY)}/toggle/ga/0", params: { checked: '0' }, headers: TURBO
         assert_response :bad_request
+      end
+      get "#{mount}/progress"
+      assert_select '.b270-tracks .lab' do |labels|
+        assert_equal ['Old Testament', 'New Testament', 'Psalms & Proverbs'], labels.map(&:text)
       end
       get "#{mount}/community"
       assert_select '.b270-bar[role="progressbar"][aria-valuemax="270"][aria-valuenow="0"]'
@@ -109,31 +123,51 @@ if RAILS_LOADED
       update_plus95(true)
       sign_in_as(@reader)
       get day_path(MIXED_DAY)
-      assert_select "#reading_#{MIXED_DAY}_ot", count: 0
-      bible_com_refs = {
-        'Matthew 8' => 'MAT.8.NKJV', 'Matthew 9' => 'MAT.9.NKJV',
-        'Psalm 5' => 'PSA.5.NKJV', 'Proverbs 1' => 'PRO.1.NKJV'
-      }
-      assert_select '#readings a[data-b270-passage-link]' do |links|
-        assert_equal(bible_com_refs, links.to_h { |link| [link.text, link['href'].split('/').last] })
+      labels = { 'ga' => 'Gospels & Acts', 'ep' => 'Epistles & Revelation', 'pp' => 'Psalms & Proverbs' }
+      assert_select '#readings .b270-reading' do |rows|
+        assert_equal(labels.keys.map { |track| "reading_#{MIXED_DAY}_#{track}" }, rows.map { |row| row['id'] })
+      end
+      labels.each do |track, label|
+        assert_select "#reading_#{MIXED_DAY}_#{track} .b270-cat", text: label
+        assert_passage_links("#reading_#{MIXED_DAY}_#{track} a[data-b270-passage-link]",
+                             Bible270::Plan.parts_for(MIXED_DAY, track), bible_com: true)
+      end
+      assert_select ".b270-grid a[href='#{day_path(MIXED_DAY)}']" do |cells|
+        title = labels.keys.map { |track| Bible270::Plan.readings_for(MIXED_DAY).fetch(track) }.join(' · ')
+        assert_equal title, cells.first['title']
+        assert_includes cells.first['aria-label'], title
       end
       assert_track_options('#new_comment_form')
 
-      post "#{day_path(MIXED_DAY)}/comments", params: { comment: { body: 'Wrong track', track: 'ot' } }, headers: TURBO
+      post "#{day_path(MIXED_DAY)}/comments", params: { comment: { body: 'Wrong track', track: 'nt' } }, headers: TURBO
       assert_response :unprocessable_entity
-      post "#{day_path(MIXED_DAY)}/comments", params: { comment: { body: 'On wisdom', track: 'pp' } }
+      post "#{day_path(MIXED_DAY)}/comments", params: { comment: { body: 'On the epistles', track: 'ep' } }
       assert_response :redirect
       reflection = @reader.comments.last
-      assert_equal 'pp', reflection.track
+      assert_equal 'ep', reflection.track
       get day_path(MIXED_DAY), params: { edit: reflection.id }
       assert_track_options('.b270-editform')
+      assert_select ".b270-editform option[value='ep'][selected]"
+      assert_select "#comment-#{reflection.id} .b270-cmeta", text: %r{Epistles & Revelation}
 
       @reader.update_passage_source('blue_letter_bible')
       get "#{mount}/reflections"
-      assert_select '#comments a.b270-reflink' do |links|
-        assert_equal bible_com_refs.keys, links.map(&:text)
-        assert_equal(%w[mat/8 mat/9 psa/5 pro/1], links.map { |link| link['href'].split('/')[-4, 2].join('/') })
+      references = labels.keys.flat_map { |track| Bible270::Plan.parts_for(MIXED_DAY, track) }
+      assert_passage_links('#comments a.b270-reflink', references, blue_letter: true)
+    end
+
+    def test_extension_original_language_badges_show_greek_for_both_new_testament_tracks
+      update_plus95(true)
+      @reader.update_bible_version('HEB/GRK')
+      sign_in_as(@reader)
+      get day_path(MIXED_DAY)
+      { ga: 'Greek', ep: 'Greek', pp: 'Hebrew' }.each do |track, language|
+        assert_select "#reading_#{MIXED_DAY}_#{track} .b270-version", text: "(#{language})"
       end
+
+      @reader.update_bible_version('ALLGRK')
+      get day_path(MIXED_DAY)
+      assert_select '#readings .b270-version', count: 3, text: '(Greek)'
     end
 
     def test_disabling_plus95_keeps_shared_reflections_in_lists_and_allows_author_edits_and_deletion
@@ -206,7 +240,7 @@ if RAILS_LOADED
       assert_track_options('#new_comment_form')
 
       assert_no_difference('Bible270::Checkoff.count') do
-        post "#{day_path(MIXED_DAY)}/toggle/nt/0", params: { checked: '1' }, headers: TURBO
+        post "#{day_path(MIXED_DAY)}/toggle/ga/0", params: { checked: '1' }, headers: TURBO
         assert_response :bad_request
       end
       assert_no_difference('Bible270::Comment.count') do
@@ -325,7 +359,17 @@ if RAILS_LOADED
 
     def assert_track_options(form)
       assert_select "#{form} select[name='comment[track]'] option" do |options|
-        assert_equal(['', 'nt', 'pp'], options.map { |option| option['value'] })
+        assert_equal([
+          ['', 'The whole day'], ['ga', 'Gospels & Acts'], ['ep', 'Epistles & Revelation'], ['pp', 'Psalms & Proverbs']
+        ], options.map { |option| [option['value'], option.text] })
+      end
+    end
+
+    def assert_passage_links(selector, references, **source)
+      assert_select selector do |links|
+        assert_equal references, links.map(&:text)
+        assert_equal(references.map { |ref| Bible270::Translations.passage_url(ref, 'NKJV', **source) },
+                     links.map { |link| link['href'] })
       end
     end
   end

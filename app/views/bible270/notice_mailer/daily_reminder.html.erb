@@ -10,8 +10,8 @@
       </p>
 
       <ul style="margin:0;padding-left:22px;font-size:15px;line-height:1.7">
-        <% @readings.each do |track, reference| %>
-          <li><strong><%= Bible270::Plan::TRACKS.fetch(track).fetch(:label) %>:</strong> <%= reference %></li>
+        <% @readings.each do |label, reference| %>
+          <li><strong><%= label %>:</strong> <%= reference %></li>
         <% end %>
       </ul>
 

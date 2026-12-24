@@ -98,7 +98,7 @@ if RAILS_LOADED
 
     def test_270_override_hides_saved_extension_checkoffs_without_removing_them
       Bible270::PlanRun.current.update!(plus95_enabled: true)
-      @reader.reload.checkoffs.create!(day: 273, track: 'pp', part: 1)
+      seed_extension_checkoffs
       sign_in
       get print_path
       assert_days(365)
@@ -116,7 +116,7 @@ if RAILS_LOADED
       start = Date.new(2025, 1, 15)
       @reader.set_start_date!(start)
       @reader.participation.update!(plus95_override: true)
-      @reader.checkoffs.create!(day: 273, track: 'pp', part: 1)
+      seed_extension_checkoffs
       run = Bible270::PlanRun.current
       Bible270::PlanRun.restart!(start_date: start + 365, expected_run_id: run.id, plus95_enabled: false)
       sign_in
@@ -129,13 +129,13 @@ if RAILS_LOADED
       assert_select "#{day_row(365)} time[datetime='#{(start + 364).iso8601}']"
       assert_select ".print-only time[datetime='#{start.iso8601}']", text: 'Jan 15, 2025'
       assert_extension_checkoff
-      assert_equal ['Mat 8', '9', 'Psa 5', 'Pro 1'], compact_references(273)
+      assert_equal ['Mat 5', 'Rom 5', 'Psa 5', 'Pro 1'], compact_references(273)
       assert_compact_matches_screen
     end
 
     def test_print_reads_checkoffs_in_bulk
       Bible270::PlanRun.current.update!(plus95_enabled: true)
-      @reader.reload.checkoffs.create!(day: 365, track: 'nt', part: 0)
+      @reader.reload.checkoffs.create!(day: 365, track: 'ep', part: 0)
       sign_in
       queries = []
       record_selects = ->(*_, payload) do
@@ -189,12 +189,21 @@ if RAILS_LOADED
       end
     end
 
+    def seed_extension_checkoffs
+      @reader.reload
+      { 'ga' => 0, 'ep' => 0, 'pp' => 1 }.each { |track, part| @reader.checkoffs.create!(day: 273, track: track, part: part) }
+    end
+
     def assert_extension_checkoff
       row = css_select(day_row(273)).first
-      assert_select 'table[aria-labelledby="extension-title"] .track-ot', count: 0
-      assert_equal ['Matthew 8', 'Matthew 9'], row.css('td.track-nt .reference').map(&:text)
-      assert_equal ['Psalm 5', 'Proverbs 1'], row.css('td.track-pp .reference').map(&:text)
-      assert_equal ['', '✓'], row.css('td.track-pp .box').map(&:text)
+      assert_select 'table[aria-labelledby="extension-title"] thead th[class^="track-"][scope="col"]' do |headers|
+        assert_equal ['Gospels & Acts', 'Epistles & Revelation', 'Psalms & Proverbs'], headers.map(&:text)
+      end
+      assert_select 'table[aria-labelledby="extension-title"] .track-ot, table[aria-labelledby="extension-title"] .track-nt', count: 0
+      { 'ga' => ['Matthew 5'], 'ep' => ['Romans 5'], 'pp' => ['Psalm 5', 'Proverbs 1'] }.each do |track, parts|
+        assert_equal parts, row.css("td.track-#{track} .reference").map(&:text)
+        assert_equal(track == 'pp' ? ['', '✓'] : ['✓'], row.css("td.track-#{track} .box").map(&:text))
+      end
     end
   end
 end

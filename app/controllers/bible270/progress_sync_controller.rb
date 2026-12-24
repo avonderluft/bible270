@@ -135,7 +135,7 @@ module Bible270
 
         day, track, part = triple
         unless Plan.valid_day?(day, days: days) &&
-               Plan::TRACKS.key?(track) && Plan.valid_part?(day, track, part)
+               Plan.tracks_for(day).key?(track) && Plan.valid_part?(day, track, part)
           raise Sync::Conflict, 'Invalid reading'
         end
       end

@@ -433,6 +433,13 @@
   .b270-reading{display:flex;gap:15px;align-items:center;padding:16px 20px;border-left:4px solid transparent}
   .b270-reading+.b270-reading{border-top:1px solid var(--line-soft)}
   .b270-reading.ot{border-left-color:var(--teal-mark)} .b270-reading.nt{border-left-color:var(--oxblood-mark)} .b270-reading.pp{border-left-color:var(--gold-mark)}
+  .b270-reading.ga{--source-fill:#315d8a;--source-dark-mark:#799fca}
+  .b270-reading.ep{--source-fill:#704981;--source-dark-mark:#b48ac6}
+  .b270-reading:is(.ga,.ep){--source-mark:var(--source-fill)}
+  @supports (color:light-dark(black,white)){
+    .b270-reading:is(.ga,.ep){--source-mark:light-dark(var(--source-fill),var(--source-dark-mark))}
+  }
+  .b270-reading:is(.ga,.ep){border-left-color:var(--source-mark)}
   .b270-reading.rest{opacity:.65}
   .b270-toggle{border:none;background:none;padding:0;cursor:pointer}
   .b270-toggle form{margin:0}
@@ -440,6 +447,7 @@
   .b270-check svg{width:15px;height:15px;stroke:var(--on-accent);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
   .b270-reading.done.ot .b270-check{background:var(--teal-fill);border-color:var(--teal-mark)}
   .b270-reading.done.nt .b270-check{background:var(--oxblood-fill);border-color:var(--oxblood-mark)}
+  .b270-reading:is(.ga,.ep).done .b270-check,.b270-reading:is(.ga,.ep) .b270-part.done .b270-check{background:var(--source-fill);border-color:var(--source-mark)}
   .b270-reading.done.pp .b270-check{background:var(--gold-fill);border-color:var(--gold-mark)}
   .b270-reading.done .b270-check svg{opacity:1}
   .b270-rbody{flex:1;min-width:0}

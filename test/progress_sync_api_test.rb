@@ -166,7 +166,7 @@ if RAILS_LOADED
     def test_invalid_triples_reject_the_entire_batch_without_changing_existing_progress
       existing = add_checkoff(@reader, [1, 'nt', 0])
       invalid = [nil, {}, [1, 'nt'], [1, 'nt', 0, 1], ['1', 'nt', 0], [1.0, 'nt', 0],
-                 [true, 'nt', 0], [0, 'nt', 0], [271, 'nt', 0], [1, 'unknown', 0],
+                 [true, 'nt', 0], [0, 'nt', 0], [271, 'ga', 0], [1, 'unknown', 0],
                  [1, nil, 0], [1, ['nt'], 0], [1, 'nt', '0'], [1, 'nt', 0.0],
                  [1, 'nt', -1], [1, 'nt', Bible270::Plan.parts_for(1, 'nt').length]]
       invalid.each do |triple|
@@ -235,24 +235,24 @@ if RAILS_LOADED
 
     def test_base_fingerprint_rejects_extension_readings_even_on_an_extended_target
       toggle_plus95(true)
-      signed_post('complete', @binding.merge(readings: [[1, 'nt', 0], [271, 'nt', 0]]))
+      signed_post('complete', @binding.merge(readings: [[1, 'nt', 0], [271, 'ga', 0]]))
       assert_response :conflict
       assert_empty @membership.checkoffs
     end
 
     def test_invalid_extended_readings_reject_the_entire_batch
       existing = add_checkoff(@reader, [1, 'nt', 0])
-      invalid = [[366, 'nt', 0], [271.0, 'nt', 0], [271, 'unknown', 0], [271, 'ot', 0], [271, 'nt', '0'],
-                 [271, 'nt', Bible270::Plan.part_count(271, 'nt')]]
+      invalid = [[366, 'ga', 0], [271.0, 'ga', 0], [271, 'unknown', 0], [271, 'ot', 0], [271, 'ga', '0'],
+                 [271, 'ga', Bible270::Plan.part_count(271, 'ga')]]
       invalid.each do |triple|
-        signed_post('complete', @binding.merge(plan_fingerprint: extended_fingerprint, readings: [[2, 'nt', 0], [271, 'nt', 0], triple]))
+        signed_post('complete', @binding.merge(plan_fingerprint: extended_fingerprint, readings: [[2, 'nt', 0], [271, 'ga', 0], triple]))
         assert_response :conflict
         assert_equal [existing.attributes], @membership.checkoffs.map(&:attributes)
       end
     end
 
     def test_completion_signature_binds_the_fingerprint
-      base_payload = @binding.merge(readings: [[1, 'nt', 0], [271, 'nt', 0]])
+      base_payload = @binding.merge(readings: [[1, 'nt', 0], [271, 'ga', 0]])
       signed_post('complete', base_payload.merge(plan_fingerprint: extended_fingerprint), sign_body: JSON.generate(base_payload))
       assert_response :unauthorized
       assert_empty @membership.checkoffs
@@ -268,7 +268,7 @@ if RAILS_LOADED
         end
       }) do
         Bible270::PlanRun.stub(:find, run) do
-          signed_post('complete', @binding.merge(plan_fingerprint: extended_fingerprint, readings: [[271, 'nt', 0]]))
+          signed_post('complete', @binding.merge(plan_fingerprint: extended_fingerprint, readings: [[271, 'ga', 0]]))
         end
       end
       assert_response :conflict
@@ -348,7 +348,7 @@ if RAILS_LOADED
         insert.call(rows)
         raise ActiveRecord::RecordInvalid, Bible270::Checkoff.new
       }) do
-        signed_post('complete', @binding.merge(plan_fingerprint: extended_fingerprint, readings: [[1, 'nt', 0], [271, 'nt', 0]]))
+        signed_post('complete', @binding.merge(plan_fingerprint: extended_fingerprint, readings: [[1, 'nt', 0], [271, 'ga', 0]]))
         assert_response :conflict
       end
       assert_equal 0, Bible270::Checkoff.count
@@ -397,20 +397,21 @@ if RAILS_LOADED
         remote = Sync.lookup(destination: 'church', email: @reader.email, plan_fingerprint: digest)
         assert_equal digest, remote.fetch('plan_fingerprint')
         link = create_link(source, remote)
-        readings = [[1, 'nt', 0], [271, 'nt', 0], [365, 'pp', 0]]
+        readings = [[1, 'nt', 0], [271, 'ga', 0], [272, 'ep', 0], [365, 'pp', 0]]
         before = persistent_state
         delivery = Sync.capture(source.participation, readings).sole
         assert_equal 1, Sync.deliver_pending(delivery_id: delivery.id)
-        assert_equal [3, 0], [link.reload.last_added, link.last_existing]
+        assert_equal [4, 0], [link.reload.last_added, link.last_existing]
         assert_equal before, persistent_state
         assert_equal readings, @membership.checkoffs.order(:day).pluck(:day, :track, :part)
         assert_equal [1], @membership.checkoffs.within_run_schedule.pluck(:day)
-        refute @reader.reload.read?(271, 'nt', 0)
-        assert_equal({ 'added' => 0, 'existing' => 3 }, Sync::Client.new('church').complete(link, readings))
+        refute @reader.reload.read?(271, 'ga', 0)
+        assert_equal({ 'added' => 0, 'existing' => 4 }, Sync::Client.new('church').complete(link, readings))
 
         toggle_plus95(true)
         assert_equal readings, @membership.checkoffs.within_run_schedule.order(:day).pluck(:day, :track, :part)
-        assert @reader.reload.read?(271, 'nt', 0)
+        assert @reader.reload.read?(271, 'ga', 0)
+        assert @reader.read?(272, 'ep', 0)
         assert @reader.read?(365, 'pp', 0)
       end
     end
@@ -443,7 +444,7 @@ if RAILS_LOADED
         link = create_link(source, Sync.lookup(destination: 'church', email: @reader.email))
         assert_equal @fingerprint, link.plan_fingerprint
         source.participation.update!(plus95_override: true)
-        add_checkoff(source, [271, 'nt', 0])
+        add_checkoff(source, [271, 'ga', 0])
         source.participation.update!(plus95_override: false)
         assert_equal 1, Sync.deliver_pending
         assert_empty @membership.checkoffs.within_run_schedule

@@ -60,7 +60,11 @@ module Bible270
       @on = Plan.to_date(on)
       return message.perform_deliveries = false unless @on && Plan.valid_day?(@day, days: @reader.plan_days)
 
-      @readings = Plan.readings_for(@day).select { |_, reference| reference }
+      readings = Plan.readings_for(@day)
+      @readings = Plan.tracks_for(@day).filter_map do |track, info|
+        reference = readings[track]
+        [info.fetch(:label), reference] if reference
+      end
       @app_name = Bible270.config.app_name
       @day_url = day_url_for(@day)
       @profile_url = profile_url

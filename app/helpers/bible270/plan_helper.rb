@@ -5,7 +5,7 @@ module Bible270
     PASSAGE_LINK_TARGET = 'bible270_scripture'
 
     def b270_track(track)
-      Plan::TRACKS.fetch(track.to_s)
+      Plan.track_info(track)
     end
 
     # Path that begins the OmniAuth request phase. Must be POSTed to: OmniAuth
@@ -147,7 +147,7 @@ module Bible270
     def b270_version_tag(version = nil, track: nil)
       label = version || b270_bible_version
       if Translations.original_languages?(label) && track
-        label = label == Translations::ALL_GREEK || track.to_s == 'nt' ? 'Greek' : 'Hebrew'
+        label = label == Translations::ALL_GREEK || %w[nt ga ep].include?(track.to_s) ? 'Greek' : 'Hebrew'
       end
 
       content_tag :span, "(#{label})", class: 'b270-version'
@@ -263,7 +263,7 @@ module Bible270
     # "Genesis 1-3 · Matthew 1 · Psalm 1" as plain text, for a title attribute.
     def b270_day_readings(day)
       readings = Bible270::Plan.readings_for(day)
-      Bible270::Plan::TRACKS.keys.filter_map { |track| readings[track] }.join(' · ')
+      Plan.tracks_for(day).keys.filter_map { |track| readings[track] }.join(' · ')
     end
 
     # The same references as links to the passage, in the reader's own translation

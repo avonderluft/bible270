@@ -56,6 +56,14 @@ module Bible270
       'pp' => { key: 'pp', label: 'Psalms & Proverbs', color: '#a5812c' }
     }.freeze
 
+    PLUS95_TRACKS = {
+      'ga' => { key: 'ga', label: 'Gospels & Acts', color: '#315d8a' }.freeze,
+      'ep' => { key: 'ep', label: 'Epistles & Revelation', color: '#704981' }.freeze,
+      'pp' => TRACKS.fetch('pp')
+    }.freeze
+    ALL_TRACKS = TRACKS.merge(PLUS95_TRACKS).freeze
+    private_constant :ALL_TRACKS
+
   module_function
 
     # ---- shared helpers ---------------------------------------------------
@@ -582,17 +590,28 @@ module Bible270
       { 'ot' => ot_plan[day - 1], 'nt' => nt_plan[day - 1], 'pp' => pp_plan[day - 1] }
     end
 
+    def tracks_for(day)
+      return {} unless valid_day?(day, days: EXTENDED_DAYS)
+
+      day > DAYS ? PLUS95_TRACKS : TRACKS
+    end
+
+    def all_tracks = ALL_TRACKS
+
+    def track_info(track) = all_tracks[normalize_track(track)]
+
     def present_tracks(day)
       readings_for(day)&.compact&.keys || []
     end
 
     def required_track_count(day) = present_tracks(day).size
 
-    # Progress denominator: the extension adds NT and wisdom, but no OT days.
+    # Only wisdom runs across both the base plan and the extension.
     def track_days(track, days: DAYS)
       case normalize_track(track)
-      when 'ot' then [days, DAYS].min
-      when 'nt', 'pp' then [days, EXTENDED_DAYS].min
+      when 'ot', 'nt' then [days, DAYS].min
+      when 'pp' then [days, EXTENDED_DAYS].min
+      when 'ga', 'ep' then (days - DAYS).clamp(0, PLUS95_DAYS)
       else 0
       end
     end
@@ -650,7 +669,7 @@ module Bible270
 
     def valid_track?(value)
       track = normalize_track(value)
-      track.nil? || TRACKS.key?(track)
+      track.nil? || all_tracks.key?(track)
     end
 
     # ---- calendar mapping (all pure functions; nil start_date = undated) ----

@@ -48,7 +48,6 @@
         display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: 2.5pt;
         break-inside: avoid; border-bottom: .25pt dotted;
       }
-      .checklist-extended .compact-checklist { line-height: 1.21; }
       .day-number { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
       .compact-checklist .passage { max-width: 100%; margin-right: 0; }
       .compact-checklist .box { width: .85em; height: .85em; margin-right: 1pt; vertical-align: -.08em; line-height: .75; }
@@ -56,10 +55,6 @@
       .checklist-base .compact-checklist { font-size: 8.5pt; line-height: 1.25; }
       .checklist-base .compact-day { padding-block: .6pt; }
       .checklist-base .compact-checklist .box { font-size: 8pt; } /* Keep the original box size. */
-    }
-    /* A4 portrait has more vertical room than Letter. */
-    @media print and (min-height: 270mm) and (max-aspect-ratio: 3/4) {
-      .checklist-extended .compact-checklist { line-height: 1.225; }
     }
   </style>
 </head>
@@ -77,7 +72,7 @@
 
     <% base_days = Bible270::Plan::DAYS %>
     <% readings = (1..@plan_days).to_h do |day|
-         [day, Bible270::Plan::TRACKS.keys.to_h { |track| [track, Bible270::Plan.parts_for(day, track)] }]
+         [day, Bible270::Plan.tracks_for(day).keys.to_h { |track| [track, Bible270::Plan.parts_for(day, track)] }]
        end %>
     <%= render "compact_checklist", readings: readings, checked_parts: @checked_parts %>
 
@@ -85,7 +80,7 @@
     <% sections << ((base_days + 1)..@plan_days) if @plan_days > base_days %>
     <% sections.each do |days| %>
       <% extension = days.begin > base_days %>
-      <% tracks = extension ? Bible270::Plan::TRACKS.except("ot") : Bible270::Plan::TRACKS %>
+      <% tracks = Bible270::Plan.tracks_for(days.begin) %>
       <% if extension %><h2 class="screen-checklist" id="extension-title">+95 readings</h2><% end %>
       <table class="screen-checklist" aria-labelledby="<%= extension ? "extension-title" : "checklist-title" %>">
         <thead>

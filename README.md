@@ -20,7 +20,7 @@ By default, psalms of 25 verses or fewer stay whole. Longer chapters use selecte
 
 The Old Testament and Revelation 22 finish on day 270 alongside Psalm 1. Daily readings average 115 verses (range 76–166).
 
-**Plus95** adds days 271–365 without changing the first 270 days. Read the New Testament, Psalms, and Proverbs again, beginning with Psalm 2 after the day 270 repeat of Psalm 1. Readings average 119 verses per day (range 109–131). Chapters stay whole except Psalm 119, which splits at stanza boundaries. Set the run default under **Admin → Plan length** or when starting a run. Active readers can choose **Run default**, **270 days**, or **365 days (+95)** under **Profile → Plan length**; admins can set the same choice on the reader’s Admin page. The standard overview tagline follows the effective length; custom taglines stay unchanged. Turning +95 off hides the extra readings and check-offs without deleting them. Reflections stay visible and open to replies.
+**Plus95** adds days 271–365 without changing the first 270 days. Each day has three portions: **Gospels & Acts**, **Epistles & Revelation**, and **Psalms & Proverbs**. Wisdom resumes at Psalm 2 after day 270’s Psalm 1. Readings average 119 verses per day (range 109–131), mostly in whole chapters. Set the run default under **Admin → Plan length** or when starting a run. Active readers can choose **Run default**, **270 days**, or **365 days (+95)** under **Profile → Plan length**; admins can set the same choice on the reader’s Admin page. The standard overview tagline follows the effective length; custom taglines stay unchanged. Turning +95 off hides the extra readings and check-offs without deleting them. Reflections stay visible and open to replies.
 
 `Bible270::Plan` generates the schedule from `Bible270::Versification`, not the database. **Progress and reflections are public.**
 
@@ -320,7 +320,7 @@ Admin templates include `bible270/shared/admin_confirmations`, even with custom 
 
 ### Progress sync
 
-Admins can link a reader to existing, active accounts on other installations with the same email. Readers sign in only on the primary site. New check-offs sync automatically; **Sync existing progress** copies earlier completions. Both add only missing check-offs—never uncheck readings, change dates, or copy reflections. Linked readers can use different plan lengths. Extra check-offs received by a 270-day reader stay hidden until +95 is enabled. Upgrade all linked sites for mixed-length sync. If a link already paused over a length mismatch, relink it and use **Sync existing progress**.
+Admins can link a reader to existing, active accounts on other installations with the same email. Readers sign in only on the primary site. New check-offs sync automatically; **Sync existing progress** copies earlier completions. Both add only missing check-offs—never uncheck readings, change dates, or copy reflections. Linked readers can use different plan lengths. Extra check-offs received by a 270-day reader stay hidden until +95 is enabled. Upgrade all linked sites together when the schedule changes. Links made with the earlier two-track Plus95 schedule must be relinked; the 270-day schedule is unchanged.
 
 Install migration `20260101000028` on every participating installation. Site administrators configure trust in their host initializers; no destination credentials are entered in Admin.
 

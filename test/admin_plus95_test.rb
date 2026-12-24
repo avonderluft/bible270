@@ -108,7 +108,7 @@ if RAILS_LOADED
       record_past_run(@reader, days: 365, finished_at: Time.utc(2025, 11, 15, 12))
       record_past_run(incomplete, days: 365, finished_at: Time.utc(2025, 11, 30, 12), missing_final_part: true)
       Bible270::Checkoff.insert_all!([
-        { reader_id: @reader.id, participation_id: first.id, day: 271, track: 'nt', part: 0, created_at: Time.utc(2025, 1, 1) }
+        { reader_id: @reader.id, participation_id: first.id, day: 271, track: 'ga', part: 0, created_at: Time.utc(2025, 1, 1) }
       ])
 
       get admin_path
@@ -288,7 +288,7 @@ if RAILS_LOADED
     def store_extension_history
       # Seed persisted history without depending on reader-facing write routes.
       day = Bible270::Plan::DAYS + 1
-      Bible270::Checkoff.insert_all!([{ reader_id: @admin.id, participation_id: @admin.participation.id, day: day, track: 'nt', part: 0 }])
+      Bible270::Checkoff.insert_all!([{ reader_id: @admin.id, participation_id: @admin.participation.id, day: day, track: 'ga', part: 0 }])
       Bible270::Comment.insert_all!([{ reader_id: @admin.id, day: day, body: 'Keep this reflection' }])
     end
 

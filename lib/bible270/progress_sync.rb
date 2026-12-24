@@ -40,7 +40,8 @@ module Bible270
     # operations supply the member's effective length instead.
     def fingerprint(days: current_plan_days)
       schedule = (1..days).map do |day|
-        [day, Plan::TRACKS.keys.sort.map { |track| [track, Plan.parts_for(day, track).each_with_index.map { |text, part| [part, text] }] }]
+        tracks = Plan.tracks_for(day).keys.sort
+        [day, tracks.map { |track| [track, Plan.parts_for(day, track).each_with_index.map { |text, part| [part, text] }] }]
       end
       Digest::SHA256.hexdigest(JSON.generate(['bible270:completion:day-one-based:part-zero-based:v1', schedule]))
     end
@@ -286,7 +287,7 @@ module Bible270
         end
 
         day, track, part = triple
-        unless Plan.valid_day?(day, days: days) && Plan::TRACKS.key?(track) && Plan.valid_part?(day, track, part)
+        unless Plan.valid_day?(day, days: days) && Plan.tracks_for(day).key?(track) && Plan.valid_part?(day, track, part)
           raise Conflict, 'A completion does not belong to the current reading plan'
         end
 

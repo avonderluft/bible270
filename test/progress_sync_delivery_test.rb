@@ -16,7 +16,7 @@ class ProgressSyncDeliveryTest < Bible270ProgressSyncTestCase
   def test_an_extended_batch_delivers_even_after_plus95_is_disabled_at_the_source
     toggle_plus95(true)
     link = create_link(remote: @remote.merge('plan_fingerprint' => Sync.fingerprint))
-    readings = [[271, 'nt', 0], [365, 'pp', 0]]
+    readings = [[271, 'ga', 0], [365, 'pp', 0]]
     delivery = Sync.capture(@membership, readings).sole
     toggle_plus95(false)
 

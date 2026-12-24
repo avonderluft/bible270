@@ -23,7 +23,7 @@ class ProgressSyncTest < Bible270ProgressSyncTestCase
     refute_equal legacy, extended
 
     parts = plan.method(:parts_for)
-    plan.stub(:parts_for, ->(day, track) { day == 365 && track == 'nt' ? ['Different passage'] : parts.call(day, track) }) do
+    plan.stub(:parts_for, ->(day, track) { day == 365 && track == 'ep' ? ['Different passage'] : parts.call(day, track) }) do
       assert_equal legacy, Sync.fingerprint(days: plan::DAYS)
       refute_equal extended, Sync.fingerprint(days: plan::EXTENDED_DAYS)
     end
@@ -234,9 +234,9 @@ class ProgressSyncTest < Bible270ProgressSyncTestCase
   def test_copy_only_includes_extension_checkoffs_when_the_current_run_enables_them
     toggle_plus95(true)
     day = Bible270::Plan::EXTENDED_DAYS
-    triple = [day, 'nt', 0]
+    triple = [day, 'ep', 0]
     # Seed persisted progress independently of the local checkoff callback.
-    Bible270::Checkoff.insert_all!([{ reader_id: @reader.id, participation_id: @membership.id, day: day, track: 'nt', part: 0 }])
+    Bible270::Checkoff.insert_all!([{ reader_id: @reader.id, participation_id: @membership.id, day: day, track: 'ep', part: 0 }])
     add_checkoff
 
     extended = create_link(remote: @remote.merge('plan_fingerprint' => Sync.fingerprint))
@@ -250,11 +250,11 @@ class ProgressSyncTest < Bible270ProgressSyncTestCase
   def test_copy_uses_overrides_without_requiring_a_relink
     day = Bible270::Plan::EXTENDED_DAYS
     @membership.update!(plus95_override: true)
-    Bible270::Checkoff.insert_all!([{ reader_id: @reader.id, participation_id: @membership.id, day: day, track: 'nt', part: 0 }])
+    Bible270::Checkoff.insert_all!([{ reader_id: @reader.id, participation_id: @membership.id, day: day, track: 'ep', part: 0 }])
     add_checkoff
     extended_plan = @remote.merge('plan_fingerprint' => Sync.fingerprint(days: day))
     extended = create_link(remote: extended_plan)
-    assert_equal [[1, 'ot', 0], [day, 'nt', 0]], Sync.copy_existing!(extended).readings
+    assert_equal [[1, 'ot', 0], [day, 'ep', 0]], Sync.copy_existing!(extended).readings
 
     toggle_plus95(true)
     @membership.update!(plus95_override: false)

@@ -98,7 +98,7 @@ class ProgressSyncClientTest < Minitest::Test
 
   def test_mixed_completion_uses_the_extended_fingerprint_without_changing_the_link
     extended_digest = Sync.fingerprint(days: Bible270::Plan::EXTENDED_DAYS)
-    readings = [[1, 'nt', 0], [Bible270::Plan::DAYS + 1, 'nt', 0], [Bible270::Plan::DAYS + 1, 'nt', 0]]
+    readings = [[1, 'nt', 0], [Bible270::Plan::DAYS + 1, 'ga', 0], [Bible270::Plan::DAYS + 1, 'ga', 0]]
     with_response({ 'added' => 1, 'existing' => 1 }) do |http, _|
       assert_equal({ 'added' => 1, 'existing' => 1 }, client.complete(@link, readings))
       assert_equal({ 'reader_id' => 12, 'participation_id' => 34, 'generation' => 0,

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Bible270
-  # A single reader marking one track (ot / nt / pp) read on one day.
+  # A single reader marking one passage read on one day.
   class Checkoff < ApplicationRecord
     self.table_name = 'bible270_checkoffs'
 
@@ -18,7 +18,7 @@ module Bible270
     around_destroy :with_writable_participation
 
     validates :day, inclusion: { in: ->(checkoff) { 1..(checkoff.participation&.plan_days || Plan::DAYS) } }
-    validates :track, inclusion: { in: Plan::TRACKS.keys }
+    validates :track, inclusion: { in: Plan.all_tracks.keys }
     validates :track, uniqueness: { scope: %i[participation_id day part] }
     validates :part, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validate  :track_present_on_day

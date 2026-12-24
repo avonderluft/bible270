@@ -43,7 +43,7 @@ class ProgressSyncLinksTest < Bible270ProgressSyncTestCase
     generation = @membership.progress_sync_generation
     toggle_plus95(true)
     assert link.usable?
-    readings = [[1, 'ot', 0], [271, 'nt', 0]]
+    readings = [[1, 'ot', 0], [271, 'ga', 0]]
     assert_equal readings, Sync.capture(@membership, readings).sole.readings
     assert link.reload.active?
     assert_nil link.last_error

@@ -13,7 +13,7 @@
 
   <% unless @discussion_only %>
     <div id="readings" class="b270-readings">
-      <% tracks = @day > Bible270::Plan::DAYS ? Bible270::Plan.present_tracks(@day) : Bible270::Plan::TRACKS.keys %>
+      <% tracks = Bible270::Plan.tracks_for(@day).keys %>
       <%= render partial: "bible270/days/reading", collection: tracks,
                  as: :track, locals: { day: @day, readings: @readings, reader_tracks: @reader_tracks } %>
     </div>

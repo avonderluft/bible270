@@ -10,6 +10,7 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Changed
 
+- split Plus95 into three daily portions: Gospels & Acts, Epistles & Revelation, and Psalms & Proverbs
 - put today links beside reading actions and compact the partially read list
 
 ### Fixed

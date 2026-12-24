@@ -1,9 +1,9 @@
 <%# locals: (reader:) %>
 <% days = reader.plan_days %>
+<% tracks = days > Bible270::Plan::DAYS ? Bible270::Plan.all_tracks : Bible270::Plan::TRACKS %>
 <div class="b270-tracks">
-  <% Bible270::Plan::TRACKS.each_key do |track| %>
+  <% tracks.each do |track, t| %>
     <% total = Bible270::Plan.track_days(track, days: days) %>
-    <% t = b270_track(track) %>
     <% read = reader.days_read_in(track) %>
     <div class="b270-tm">
       <span class="lab"><span class="b270-rib" style="background:<%= t[:color] %>"></span><%= t[:label] %></span>
