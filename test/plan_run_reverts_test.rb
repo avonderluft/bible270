@@ -101,6 +101,34 @@ if RAILS_LOADED
       like&.destroy!
     end
 
+    def test_revert_restores_the_latest_personal_attempt_without_reopening_older_attempts
+      active = reader('Active', started_on: Bible270.today - 5, admin: true)
+      active.mark_day_complete!(1)
+      original = active.participation
+      personal = active.restart_personal_plan!('365', expected_participation_id: original.id)
+      active.mark_day_complete!(2)
+      original_snapshot = original.reload.attributes
+      group_run = restart_run
+      group_attempt = active.reload.participation
+      assert_equal group_run.id, group_attempt.plan_run_id
+      assert_empty group_attempt.checkoffs
+      assert_equal [personal.id], group_run.restart_snapshot.fetch('active_participation_ids')
+      assert_equal Bible270.today, personal.reload.frozen_start_date
+      active.mark_day_complete!(3)
+
+      revert_run
+
+      assert_equal personal, active.reload.participation
+      assert personal.reload.active?
+      assert_equal Bible270.today, active.effective_start_date
+      assert_equal 365, active.plan_days
+      assert_equal [2], active.checkoffs.distinct.pluck(:day)
+      assert_equal [1], original.checkoffs.distinct.pluck(:day)
+      assert_equal original_snapshot, original.reload.attributes
+      assert_equal [3], group_attempt.checkoffs.distinct.pluck(:day)
+      assert group_attempt.reload.alumni?
+    end
+
     def test_revert_restores_original_alumni_status_even_for_admins_and_site_admins
       personal_date = Bible270.today - 5
       admin = reader('Alumni admin', admin: true, started_on: personal_date)

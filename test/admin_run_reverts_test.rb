@@ -339,7 +339,7 @@ if RAILS_LOADED
 
           if headers.empty?
             assert_redirected_to "#{mount}/day/#{day}"
-            assert_match(%r{run changed}, flash[:alert])
+            assert_match(%r{plan changed}, flash[:alert])
           else
             assert_response :conflict
           end

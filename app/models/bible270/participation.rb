@@ -6,6 +6,7 @@ module Bible270
 
     class ArchivedProgress < StandardError; end
     class InvalidPlanLength < ArgumentError; end
+    class PersonalRestartUnavailable < StandardError; end
 
     PLUS95_CHOICES = { 'default' => nil, '0' => false, '1' => true }.freeze
 
@@ -15,7 +16,8 @@ module Bible270
 
     before_update :invalidate_progress_sync_generation
 
-    validates :reader_id, uniqueness: { scope: :plan_run_id }
+    validates :reader_id, uniqueness: { scope: %i[plan_run_id attempt] }, if: :personal_restart_available?
+    validates :reader_id, uniqueness: { scope: :plan_run_id }, unless: :personal_restart_available?
     validates :joined_at, presence: true
 
     scope :active, -> { joins(:plan_run).where(active: true, bible270_plan_runs: { current: true }) }
@@ -30,6 +32,7 @@ module Bible270
           WHERE newer.reader_id = bible270_participations.reader_id
             AND (
               (newer_run.reverted_at IS NULL AND bible270_plan_runs.reverted_at IS NOT NULL)
+              OR (newer.plan_run_id = bible270_participations.plan_run_id AND newer.id > bible270_participations.id)
               OR (
                 newer.plan_run_id > bible270_participations.plan_run_id
                 AND (newer_run.reverted_at IS NULL OR bible270_plan_runs.reverted_at IS NOT NULL)
@@ -51,6 +54,21 @@ module Bible270
     end
 
     def plus95_override_available? = has_attribute?(:plus95_override)
+
+    def personal_restart_available? = has_attribute?(:attempt) && has_attribute?(:personal_restart)
+
+    def personal_restart? = personal_restart_available? && self[:personal_restart]
+
+    def personal_restart_lengths
+      return [] unless personal_restart_available?
+      return [Plan::DAYS, Plan::EXTENDED_DAYS] if plus95_override_available?
+
+      plan_run.plus95_enabled? ? [] : [Plan::DAYS]
+    end
+
+    def personal_start_date
+      started_on if personal_restart? || Bible270.config.allow_reader_start_date
+    end
 
     def plan_days
       override = self[:plus95_override] if plus95_override_available?
@@ -80,11 +98,7 @@ module Bible270
     def effective_start_date
       return frozen_start_date if alumni?
 
-      if Bible270.config.allow_reader_start_date && started_on
-        started_on
-      else
-        plan_run.effective_start_date
-      end
+      personal_start_date || plan_run.effective_start_date
     end
 
     # Archive is idempotent: never replace an earlier alumni snapshot at restart.
@@ -92,12 +106,8 @@ module Bible270
     def archive!(on: Bible270.today, shared_start_date: Setting.run_start_date)
       return self if alumni?
 
-      date = if Bible270.config.allow_reader_start_date && reader.started_on
-               reader.started_on
-             else
-               shared_start_date
-             end
-      update!(active: false, archived_on: on, frozen_start_date: date, started_on: reader.started_on)
+      date = personal_start_date || shared_start_date
+      update!(active: false, archived_on: on, frozen_start_date: date)
       self
     end
 

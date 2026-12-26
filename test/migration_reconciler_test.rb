@@ -207,6 +207,28 @@ if RAILS_LOADED
       assert_equal ['20260730030531'], context.schema_migration.versions
     end
 
+    def test_copied_plan_runs_and_personal_attempts_are_recorded_at_their_installed_versions
+      Dir.mktmpdir do |path|
+        ActiveRecord::Migration.new.copy(path, 'bible270' => Bible270::Engine.root.join('db/migrate').to_s)
+        context = ActiveRecord::MigrationContext.new(path)
+        reconciler = build_reconciler(context)
+        names = %w[CreateBible270PlanRuns AddPersonalAttemptsToBible270Participations]
+        statuses = reconciler.statuses.select { |status| names.include?(status.migration.name) }
+
+        assert_equal(names, statuses.map { |status| status.migration.name })
+        ActiveRecord::Base.connection.transaction do
+          statuses.each do |status|
+            version = status.migration.version
+            refute_includes context.get_all_versions, version
+            assert status.complete?, status.missing.join(', ')
+            reconciler.mark_applied!(status)
+            assert_includes context.get_all_versions, version
+          end
+          raise ActiveRecord::Rollback
+        end
+      end
+    end
+
     def test_only_pending_bible270_migrations_are_assessed
       migrations = [
         FakeMigration.new('CreateBible270Readers', 101),
@@ -483,6 +505,74 @@ if RAILS_LOADED
       end
     end
 
+    def test_legacy_plan_runs_are_complete_without_personal_attempts
+      create_run_schema
+
+      assert_empty @reconciler.check_plan_runs
+      assert_includes @reconciler.check_personal_attempts, 'column bible270_participations.attempt'
+      assert_includes @reconciler.check_personal_attempts, 'column bible270_participations.personal_restart'
+    end
+
+    def test_personal_attempts_require_both_column_definitions
+      assert_equal ['table bible270_participations'], @reconciler.check_personal_attempts
+      create_attempt_schema
+      table = :bible270_participations
+
+      { attempt: [:integer, 2], personal_restart: [:boolean, true] }.each do |column, (type, wrong_default)|
+        default = column == :attempt ? 1 : false
+        [[type, { null: true, default: default }, 'null false'],
+         [type, { null: false, default: wrong_default }, "default #{default}"],
+         [type, { null: false }, "default #{default}"],
+         [:string, { null: false, default: default.to_s }, "type #{type}"]].each do |changed_type, options, missing|
+          rollback_schema_change do
+            @connection.change_column(table, column, changed_type, **options)
+
+            assert_includes @reconciler.check_personal_attempts, "column #{table}.#{column} #{missing}"
+          end
+        end
+      end
+    end
+
+    def test_personal_attempts_require_the_named_full_unique_index_in_lookup_order
+      create_attempt_schema
+      table = :bible270_participations
+      name = 'idx_b270_participations_reader_run_attempt'
+      columns = %i[reader_id plan_run_id attempt]
+      @connection.remove_index(table, name: name)
+      replacements = [
+        [columns, { name: name, unique: false }],
+        [columns, { name: name, unique: true, where: 'attempt > 0' }],
+        [columns, { name: 'wrong_index_name', unique: true }],
+        [%i[attempt reader_id plan_run_id], { name: name, unique: true }]
+      ]
+
+      refute_empty @reconciler.check_personal_attempts
+      replacements.each do |index_columns, options|
+        rollback_schema_change do
+          @connection.add_index(table, index_columns, **options)
+
+          refute_empty @reconciler.check_personal_attempts
+          assert_incomplete_run_schema
+        end
+      end
+    end
+
+    def test_personal_attempts_reject_a_leftover_reader_run_unique_index
+      create_attempt_schema
+      assert_empty @reconciler.check_plan_runs
+      assert_empty @reconciler.check_personal_attempts
+
+      [[%i[reader_id plan_run_id], 'idx_b270_participations_reader_run'],
+       [%i[plan_run_id reader_id], 'other_unique_reader_run_index']].each do |columns, name|
+        rollback_schema_change do
+          @connection.add_index(:bible270_participations, columns, unique: true, name: name)
+
+          assert_empty @reconciler.check_plan_runs
+          assert_includes @reconciler.check_personal_attempts, 'obsolete unique index bible270_participations(reader_id, plan_run_id)'
+        end
+      end
+    end
+
     def test_plus95_requires_a_nonnull_boolean_with_a_false_default
       migration = MigrationReconcilerTest::FakeMigration.new('AddPlus95EnabledToBible270PlanRuns', 20_260_101_000_030)
       context = MigrationReconcilerTest::FakeContext.new([migration])
@@ -558,6 +648,14 @@ if RAILS_LOADED
         yield
         raise ActiveRecord::Rollback
       end
+    end
+
+    def create_attempt_schema
+      create_run_schema
+      @connection.add_column :bible270_participations, :attempt, :integer, null: false, default: 1
+      @connection.add_column :bible270_participations, :personal_restart, :boolean, null: false, default: false
+      @connection.remove_index :bible270_participations, name: 'idx_b270_participations_reader_run'
+      @connection.add_index :bible270_participations, %i[reader_id plan_run_id attempt], unique: true, name: 'idx_b270_participations_reader_run_attempt'
     end
 
     def create_run_schema

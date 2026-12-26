@@ -12,6 +12,8 @@ module Bible270
       # per-chapter check-offs and mean the first part.
       @part  = params[:part].to_i
 
+      ensure_matching_attempt!(current_reader.participation)
+
       head :bad_request and return unless Plan.valid_day?(@day, days: b270_plan_days) &&
                                           Plan.present_tracks(@day).include?(@track) &&
                                           Plan.valid_part?(@day, @track, @part)
@@ -44,7 +46,7 @@ module Bible270
     rescue PlanRun::StaleRun
       respond_to do |format|
         format.turbo_stream { head :conflict }
-        format.html { redirect_to day_path(@day), alert: 'Your plan run changed. Reload the page before updating progress.' }
+        format.html { redirect_to day_path(@day), alert: 'Your plan changed. Reload the page before updating progress.' }
       end
     end
 
@@ -57,6 +59,16 @@ module Bible270
       end
     end
 
+    def ensure_matching_attempt!(membership)
+      # Untagged legacy requests cannot distinguish the old and new attempts.
+      matches = if params.key?(:participation_id)
+                  params[:participation_id].to_s == membership.id.to_s
+                else
+                  !membership.personal_restart?
+                end
+      raise PlanRun::StaleRun unless matches
+    end
+
     def persist_checkoff(requested_state)
       marked_read = nil
       membership = current_reader.participation
@@ -65,10 +77,7 @@ module Bible270
       run.with_lock do
         current_reader.with_lock do
           current_reader.reload_progress
-          unless current_reader.participation.id == membership.id &&
-                 (!params.key?(:participation_id) || params[:participation_id].to_s == membership.id.to_s)
-            raise PlanRun::StaleRun
-          end
+          raise PlanRun::StaleRun unless current_reader.participation.id == membership.id
 
           latest_membership = current_reader.ensure_progress_writable!
           # +95 can be turned off without changing the membership ID.

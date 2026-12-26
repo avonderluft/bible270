@@ -24,6 +24,8 @@ The Old Testament and Revelation 22 finish on day 270 alongside Psalm 1. Daily r
 
 `Bible270::Plan` generates the schedule from `Bible270::Versification`, not the database. **Progress and reflections are public.**
 
+Use **Profile → Restart your plan** to choose 270 or 365 days and make today Day 1. Your group stays on its schedule, your old check-offs are saved as read-only history, and your reflections stay visible. If you use progress sync, ask an admin to relink it after restarting.
+
 Use **My Progress → Print checklist** for a compact black-and-white copy of your plan, with a box for each passage.
 
 Community lists readers alphabetically. Signed-in readers, including admins in non-admin view, see progress bars and completed-day counts. A line marks today on active schedules, except undated, future, or ended ones. Visitors see names and join dates; management links and ahead/behind labels are admin-only.
@@ -663,7 +665,7 @@ Mount the engine and add a CMS navigation link to use its own themed pages. To u
 |-------|-------|
 | `bible270_readers` | Identity, provider/uid or polymorphic owner, personal start date, preferences, and persistent `admin` boolean |
 | `bible270_plan_runs` | Current-run marker, shared start date, and archive timestamp |
-| `bible270_participations` | One membership per reader/run (unique pair), Active/Alumni status, `joined_at`, personal date, archive date, and frozen effective start date |
+| `bible270_participations` | One row per reader, run, and attempt; holds status and calendar dates |
 | `bible270_checkoffs` | Reader and participation references; one row per participation/day/track/part, protected by a unique index |
 | `bible270_comments` | Day/track reflections and replies, stored as plain text or safely rendered Markdown |
 | `bible270_likes` | Reader likes on comments |
@@ -671,7 +673,7 @@ Mount the engine and add a CMS navigation link to use its own themed pages. To u
 | `bible270_scripture_frames` | Admin-added passages, translation credits, and enabled status; shared across runs |
 | `bible270_sign_in_tokens` | Email, token digest, expiry, and consumption time |
 
-A complete day requires all parts of all three tracks. Progress uses the current membership, or the latest historical one if absent; runs are never added together. Reflections, replies, and likes belong to readers and remain shared across groups. **Progress and visible reflections are public, not private journals.**
+A complete day requires all parts of all three tracks. Progress uses the current attempt, or the latest historical attempt if absent. Attempts are never added together. Reflections, replies, and likes belong to readers and remain shared across groups. **Progress and visible reflections are public, not private journals.**
 
 ## Routes (inside the mount point)
 

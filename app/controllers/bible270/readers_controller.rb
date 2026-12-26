@@ -89,7 +89,7 @@ module Bible270
       shared_start = Setting.run_start_date
       today = Bible270.today
       @readers.to_h do |reader|
-        start = (Bible270.config.allow_reader_start_date && reader.participation.started_on) || shared_start
+        start = reader.participation.personal_start_date || shared_start
         days = reader.plan_days
         day = Plan.day_for(today, start, clamp: false, days: days)
         [reader.id, Plan.valid_day?(day, days: days) ? day : nil]

@@ -64,6 +64,7 @@ Bible270::Engine.routes.draw do # rubocop:disable Metrics/BlockLength
   patch 'profile',                       to: 'profiles#update'
   patch 'profile/theme',                 to: 'profiles#update_theme', as: :profile_theme
   patch 'profile/plus95',                to: 'profiles#update_plus95', as: :profile_plus95
+  post  'profile/restart',               to: 'profiles#restart', as: :profile_restart
   delete 'profile/avatar', to: 'profiles#remove_avatar', as: :profile_avatar
 
   get 'reflections', to: 'comments#index', as: :reflections

@@ -4,6 +4,12 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added
+
+- restart your 270- or 365-day plan from Day 1 today without changing the group run or losing past check-offs and reflections
+
+**Upgrade:** Install migration `20260101000032` for personal restarts. Relink progress sync for a reader after they restart.
+
 ## [1.23.0] - 2026-12-24
 
 ### Changed

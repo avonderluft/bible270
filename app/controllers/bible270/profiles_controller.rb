@@ -79,6 +79,23 @@ module Bible270
       redirect_to profile_path, status: :see_other, alert: 'Plan length settings are unavailable until the database is updated.'
     end
 
+    def restart
+      unless params[:confirm_restart] == '1'
+        return redirect_to profile_path, status: :see_other, alert: 'Confirm that you want to restart your plan.'
+      end
+
+      current_reader.restart_personal_plan!(params[:plan_length], expected_participation_id: params[:expected_participation_id])
+      redirect_to profile_path, status: :see_other, notice: 'Your new plan starts today on Day 1. Your previous progress is read-only, and your reflections are kept.'
+    rescue Participation::InvalidPlanLength
+      redirect_to profile_path, status: :see_other, alert: 'Choose an available plan length from the list.'
+    rescue Participation::ArchivedProgress
+      redirect_to profile_path, status: :see_other, alert: 'Only active readers can restart their plan.'
+    rescue PlanRun::StaleRun
+      redirect_to profile_path, status: :see_other, alert: 'Your plan changed. Review the restart form and try again.'
+    rescue Participation::PersonalRestartUnavailable
+      redirect_to profile_path, status: :see_other, alert: 'Plan restart is unavailable until the database is updated.'
+    end
+
     def remove_avatar
       current_reader.remove_avatar!
       redirect_to profile_path, notice: 'Your picture has been removed.'
@@ -182,6 +199,10 @@ module Bible270
       return if signed_in?
       if action_name == 'update_theme' && request.format.json?
         return render_theme_error('Please sign in first.')
+      end
+
+      if action_name == 'restart'
+        return redirect_to sign_in_path(origin: profile_path), status: :see_other, alert: 'Please sign in first.'
       end
 
       origin = action_name == 'update_plus95' ? profile_path : request.fullpath

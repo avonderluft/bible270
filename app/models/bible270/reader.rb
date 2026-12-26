@@ -490,7 +490,7 @@ module Bible270
         raise PlanRun::StaleRun, 'The current run changed; retry activation' unless run.current?
 
         with_lock do
-          membership = participations.find_by(plan_run_id: run.id)
+          membership = participations.where(plan_run_id: run.id).order(id: :desc).first
           if membership
             update_columns(started_on: membership.started_on)
             membership.update!(active: true, archived_on: nil, frozen_start_date: nil)
@@ -513,8 +513,37 @@ module Bible270
       participation
     end
 
+    def restart_personal_plan!(choice, expected_participation_id:)
+      raise Participation::InvalidPlanLength unless %w[270 365].include?(choice)
+
+      membership = with_current_participation_lock(expected_participation_id) do |previous|
+        raise Participation::PersonalRestartUnavailable unless previous.personal_restart_lengths.include?(choice.to_i)
+
+        today = Bible270.today
+        # Freeze the old length before the shared default can change.
+        previous.plus95_override = previous.plan_days == Plan::EXTENDED_DAYS if previous.plus95_override_available?
+        previous.archive!(on: today)
+        update_columns(started_on: today)
+        attributes = { plan_run: previous.plan_run, joined_at: Time.current, started_on: today,
+                       attempt: previous.attempt + 1, personal_restart: true }
+        attributes[:plus95_override] = choice == '365' if previous.plus95_override_available?
+        participations.create!(attributes)
+      end
+      reload_progress
+      membership
+    end
+
     def update_plus95_override!(choice, expected_participation_id:)
       override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength }
+      with_current_participation_lock(expected_participation_id) do |membership|
+        raise PlanRun::Plus95Unavailable unless membership.plus95_override_available?
+
+        membership.update!(plus95_override: override)
+        membership.plan_days
+      end
+    end
+
+    def with_current_participation_lock(expected_participation_id)
       run = PlanRun.current
       run.with_lock do
         raise PlanRun::StaleRun unless run.current?
@@ -524,14 +553,13 @@ module Bible270
           membership = participation
           raise Participation::ArchivedProgress unless membership&.active? && membership.plan_run_id == run.id
           raise PlanRun::StaleRun unless expected_participation_id.to_s == membership.id.to_s
-          raise PlanRun::Plus95Unavailable unless membership.plus95_override_available?
 
           membership.plan_run = run
-          membership.update!(plus95_override: override)
-          membership.plan_days
+          yield membership
         end
       end
     end
+    private :with_current_participation_lock
 
     def ensure_progress_writable!
       membership = participation
@@ -813,12 +841,8 @@ module Bible270
 
       # The selected run's snapshot remains authoritative after a revert, even
       # when this Reader instance still holds the newer run's personal date.
-      personal_date = membership ? membership.started_on : started_on
-      if Bible270.config.allow_reader_start_date && personal_date
-        personal_date
-      else
-        Setting.run_start_date
-      end
+      personal_date = membership ? membership.personal_start_date : (started_on if Bible270.config.allow_reader_start_date)
+      personal_date || Setting.run_start_date
     end
 
     # Calendar status and consistency stop moving on the archive date.
@@ -832,7 +856,7 @@ module Bible270
 
     # Whether this reader is following a personal date or the shared cohort one.
     def own_start_date?
-      Bible270.config.allow_reader_start_date && started_on.present?
+      participation ? participation.personal_start_date.present? : (Bible270.config.allow_reader_start_date && started_on.present?)
     end
 
     # The plan day that today corresponds to (clamped into range), or nil when undated.

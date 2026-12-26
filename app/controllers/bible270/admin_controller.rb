@@ -203,13 +203,8 @@ module Bible270
       @run_start_date = Setting.run_start_date
       @configured_start_date = Bible270.config.start_date
       @run_start_date_overridden = Setting.run_start_date_overridden?
-      if Bible270.config.allow_reader_start_date
-        @shared_calendar_readers = @readers.count { |reader| reader.started_on.nil? }
-        @personal_calendar_readers = @readers.size - @shared_calendar_readers
-      else
-        @shared_calendar_readers = @readers.size
-        @personal_calendar_readers = 0
-      end
+      @personal_calendar_readers = @readers.count(&:own_start_date?)
+      @shared_calendar_readers = @readers.size - @personal_calendar_readers
       reachable_readers = @readers.select { |reader| reader.email.present? }
       @reachable = reachable_readers.size
       @reachable_admins = broadcast_recipients('admins').count
@@ -224,7 +219,7 @@ module Bible270
 
     def show
       @current_run = PlanRun.current
-      @past_participations = @reader.participations.where(active: false).includes(:plan_run).order(plan_run_id: :desc).load
+      @past_participations = @reader.participations.where(active: false).includes(:plan_run).order(plan_run_id: :desc, id: :desc).load
       @history_completed_days = Checkoff.completed_days_by_participation(@past_participations.map(&:id))
       @comment_notifications_available = comment_notifications_available_for?(@reader)
       @completion_dove_preference_available = completion_dove_available_for(@reader)

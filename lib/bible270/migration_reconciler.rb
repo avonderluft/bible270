@@ -11,6 +11,12 @@ module Bible270
       def complete? = missing.empty?
     end
 
+    PARTICIPATION_ATTEMPT_INDEX = {
+      columns: %w[reader_id plan_run_id attempt].freeze,
+      unique: true,
+      name: 'idx_b270_participations_reader_run_attempt'
+    }.freeze
+
     CHECKS = {
       'CreateBible270Readers' => :check_readers,
       'CreateBible270Checkoffs' => :check_checkoffs,
@@ -43,6 +49,7 @@ module Bible270
       'AddScriptureFrameRotationToBible270Readers' => :check_scripture_frame_rotation,
       'AddPlus95EnabledToBible270PlanRuns' => :check_plus95_enabled,
       'AddPlus95OverrideToBible270Participations' => :check_plus95_override,
+      'AddPersonalAttemptsToBible270Participations' => :check_personal_attempts,
 
       'CreateActiveStorageTables' => :check_active_storage
     }.freeze
@@ -258,8 +265,7 @@ module Bible270
         columns: %i[id reader_id plan_run_id active joined_at started_on archived_on frozen_start_date created_at updated_at],
         indexes: [
           { columns: %i[reader_id] },
-          { columns: %i[plan_run_id] },
-          { columns: %i[reader_id plan_run_id], unique: true }
+          { columns: %i[plan_run_id] }
         ],
         foreign_keys: [
           { column: :reader_id, to_table: :bible270_readers, on_delete: :cascade },
@@ -274,6 +280,7 @@ module Bible270
         ],
         foreign_keys: [{ column: :participation_id, to_table: :bible270_participations, on_delete: :cascade }]
       )
+      missing += missing_participation_membership_index
       missing += missing_column_definitions(:bible270_plan_runs, current: { type: :boolean, null: true })
       missing += missing_column_definitions(
         :bible270_participations,
@@ -338,6 +345,18 @@ module Bible270
       ['column bible270_participations.plus95_override default nil']
     end
 
+    def check_personal_attempts
+      table = :bible270_participations
+      missing = table_missing(table, columns: %i[attempt personal_restart], indexes: [PARTICIPATION_ATTEMPT_INDEX]) +
+                missing_column_definitions(table,
+                                           attempt: { type: :integer, null: false, default: 1, default_function: nil },
+                                           personal_restart: { type: :boolean, null: false, default: false, default_function: nil })
+      if connection.data_source_exists?(table) && connection.indexes(table).any? { |index| obsolete_participation_index?(index) }
+        missing << 'obsolete unique index bible270_participations(reader_id, plan_run_id)'
+      end
+      missing
+    end
+
     def check_admin
       table_missing(:bible270_readers, columns: %i[admin]) +
         missing_column_definitions(:bible270_readers, admin: { type: :boolean, null: false, default: false })
@@ -379,6 +398,19 @@ module Bible270
   private
 
     attr_reader :connection, :migration_context
+
+    def missing_participation_membership_index
+      table = :bible270_participations
+      return [] unless connection.data_source_exists?(table)
+      return [] if missing_indexes(table, [PARTICIPATION_ATTEMPT_INDEX]).empty?
+
+      missing_indexes(table, [{ columns: %i[reader_id plan_run_id], unique: true }])
+    end
+
+    def obsolete_participation_index?(index)
+      index.name == 'idx_b270_participations_reader_run' ||
+        (index.unique && index.where.nil? && index.columns.is_a?(Array) && index.columns.sort == %w[plan_run_id reader_id])
+    end
 
     def progress_sync_link_columns
       {
@@ -548,12 +580,15 @@ module Bible270
         next if existing.any? { |index| matching_index?(index, columns, expected) }
 
         qualifier = expected[:unique] ? 'unique index' : 'index'
-        "#{qualifier} #{table}(#{columns.join(', ')})"
+        description = "#{qualifier} #{table}(#{columns.join(', ')})"
+        expected[:name] ? "#{description} named #{expected[:name]}" : description
       end
     end
 
     def matching_index?(index, columns, expected)
-      index.columns == columns && index.where.nil? && (!expected.key?(:unique) || index.unique == expected[:unique])
+      index.columns == columns && index.where.nil? &&
+        (!expected.key?(:unique) || index.unique == expected[:unique]) &&
+        (!expected.key?(:name) || index.name == expected[:name])
     end
 
     def missing_foreign_keys(table, expected_foreign_keys)

@@ -156,6 +156,41 @@
       <%= render 'bible270/shared/plus95_form', membership: membership, url: profile_plus95_path %>
     </div>
   <% end %>
+  <% restart_lengths = membership.personal_restart_lengths %>
+  <% if restart_lengths.any? %>
+    <div class="b270-panel" id="b270-profile-restart">
+      <h2 class="b270-subhead">Restart your plan</h2>
+      <p class="b270-hint">Restart today on Day 1 without leaving your group.  Previous progress is kept as history, and all reflections remain.</p>
+      <%= form_with url: profile_restart_path, method: :post, class: "b270-emailform b270-emailform--restart" do %>
+        <%= hidden_field_tag :expected_participation_id, membership.id %>
+        <% plans = {
+          Bible270::Plan::DAYS => ["Bible 270", "Read the entire Bible in 9 months."],
+          Bible270::Plan::EXTENDED_DAYS => ["Plus95", "Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year."]
+        } %>
+        <% choices = restart_lengths.map { |days| ["#{plans.fetch(days).first} (#{days} days)", days] } %>
+        <div class="b270-restart-plan">
+          <label class="b270-field">
+            <span>New plan</span>
+            <span class="b270-select-wrap">
+              <%= select_tag :plan_length, options_for_select(choices), include_blank: "Choose a plan", required: true,
+                    class: "b270-select", aria: { describedby: "b270-restart-descriptions" } %>
+            </span>
+          </label>
+          <div class="b270-hint b270-restart-descriptions" id="b270-restart-descriptions">
+            <% restart_lengths.each do |days| %>
+              <% name, description = plans.fetch(days) %>
+              <p><strong><%= name %>:</strong> <%= description %></p>
+            <% end %>
+          </div>
+        </div>
+        <label class="b270-reminder-optin">
+          <%= check_box_tag :confirm_restart, "1", false, required: true %>
+          <span>Yes I want to restart my plan now</span>
+        </label>
+        <%= submit_tag "Restart my plan", class: "b270-btn" %>
+      <% end %>
+    </div>
+  <% end %>
 <% end %>
 
 <p style="margin-top:18px"><%= link_to "← Back to your progress", progress_path %></p>

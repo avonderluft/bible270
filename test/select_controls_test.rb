@@ -33,8 +33,9 @@ if RAILS_LOADED
     def test_profile_wraps_translation_theme_and_reminder_controls_without_changing_submission
       get "#{mount}/profile"
 
-      assert_wrapped_selects(6)
+      assert_wrapped_selects(7)
       assert_select '#b270-profile-plus95 .b270-select-wrap > select[name="plus95_override"]'
+      assert_select '#b270-profile-restart .b270-select-wrap > select[name="plan_length"]'
       assert_header_theme
       assert_select 'span.b270-select-wrap--full > select#bible_version[name="bible_version"] option[value="ESV"][selected]'
       assert_select 'span.b270-select-wrap--full > select#display_mode[name="display_mode"][data-b270-theme-apply="true"] option[value="dark_blue"][selected]'

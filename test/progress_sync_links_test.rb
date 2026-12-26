@@ -70,6 +70,26 @@ class ProgressSyncLinksTest < Bible270ProgressSyncTestCase
     assert_empty Bible270::ProgressSyncDelivery.all
   end
 
+  def test_personal_restart_never_retargets_old_links_or_deliveries
+    old = create_link
+    queued = Sync.capture(@membership, [[1, 'ot', 0]]).sole
+    previous_generation = @membership.progress_sync_generation
+
+    fresh = @reader.restart_personal_plan!('270', expected_participation_id: @membership.id)
+    refute old.reload.usable?
+    assert_equal @membership.id, old.participation_id
+    assert_equal previous_generation + 1, @membership.reload.progress_sync_generation
+    assert_empty Sync.capture(fresh, [[1, 'ot', 0]])
+    with_client(Object.new) { assert_equal 0, Sync.deliver_pending }
+    assert old.reload.paused?
+
+    replacement = create_link(expected_participation_id: fresh.id)
+    assert replacement.usable?
+    assert_equal fresh.id, replacement.participation_id
+    assert_equal old.id, queued.reload.progress_sync_link_id
+    assert_equal replacement.id, Sync.capture(fresh, [[1, 'ot', 0]]).sole.progress_sync_link_id
+  end
+
   def test_explicit_relink_creates_new_target_without_retargeting_old_deliveries
     old = create_link
     queued = Sync.capture(@membership, [[1, 'ot', 0]]).first
