@@ -2,7 +2,7 @@
 
 [![Rails CI](https://github.com/avonderluft/bible270/actions/workflows/railsci.yml/badge.svg)](https://github.com/avonderluft/bible270/actions/workflows/railsci.yml) [![Test Coverage](https://img.shields.io/coverallsCoverage/github/avonderluft/bible270?branch=main&cacheSeconds=300)](https://coveralls.io/github/avonderluft/bible270?branch=main) [![Gem Version](https://img.shields.io/gem/v/bible270)](https://rubygems.org/gems/bible270) [![Downloads](https://img.shields.io/gem/dt/bible270)](https://rubygems.org/gems/bible270) [![GitHub Release Date - Published_At](https://img.shields.io/github/release-date/avonderluft/bible270?label=last%20release&color=seagreen)](https://github.com/avonderluft/bible270/releases)
 
-A **Rails engine** for a 270-day (9-month) Bible reading plan. Readers check off readings, share reflections, and follow one another's progress.
+A **Rails engine** for whole-Bible reading plans. Readers check off readings, share reflections, and follow one another’s progress.
 
 Created for [Kingdom Movement School of Ministry](https://www.kmsm.life/) and designed to work with [ComfyMiddleSeat](https://github.com/avonderluft/comfy-middle-seat) CMS, it also works in other Rails apps.
 
@@ -10,7 +10,7 @@ See the [architecture walkthrough](docs/architecture.md) for implementation deta
 
 ## The plan
 
-Three tracks every day, balanced by **verse count**:
+**Bible 270** covers the whole Bible in 270 days, with three daily tracks balanced by verse count:
 
 - **Old Testament** — once through Genesis–Malachi, excluding Psalms and Proverbs.
 - **New Testament** — once through, with longer chapters divided to fill 270 days.
@@ -20,15 +20,15 @@ By default, psalms of 25 verses or fewer stay whole. Longer chapters use selecte
 
 The Old Testament and Revelation 22 finish on day 270 alongside Psalm 1. Daily readings average 115 verses (range 76–166).
 
-**Plus95** adds days 271–365 without changing the first 270 days. Each day has three portions: **Gospels & Acts**, **Epistles & Revelation**, and **Psalms & Proverbs**. Wisdom resumes at Psalm 2 after day 270’s Psalm 1. Readings average 119 verses per day (range 109–131), mostly in whole chapters. Set the run default under **Admin → Plan length** or when starting a run. Use **Profile → Plan length** to follow the run default or choose a plan. Admins can do the same on the reader’s Admin page. Changing between different schedules starts a new attempt after confirmation. The standard overview tagline follows the effective length; custom taglines stay unchanged. Turning +95 off hides the extra readings and check-offs without deleting them. Reflections stay visible and open to replies.
-
-`Bible270::Plan` generates the schedule from `Bible270::Versification`, not the database. **Progress and reflections are public.**
+**Plus95** adds days 271–365 without changing the first 270 days. Its three daily portions are **Gospels & Acts**, **Epistles & Revelation**, and **Psalms & Proverbs**, resuming at Psalm 2. Readings average 119 verses per day (range 109–131). Turning +95 off hides its readings and check-offs without deleting them. Reflections stay visible.
 
 **[M’Cheyne](https://www.bibleplan.org/plans/mcheyne)** is a separate 365-day plan with two morning and two evening readings each day. It covers the Old Testament once and the New Testament and Psalms twice.
 
 **[Chronological Bible in a Year](https://www.bibleplan.org/plans/chronological)** follows the whole Bible in historical order over 365 days, with one check-off per listed passage.
 
-Use **Profile → Restart your plan** to choose any plan and make today Day 1. Your group stays on its schedule and your old check-offs are kept as history. The shared **Reflections** page shows posts from all plans with their original passages. If you sync progress, ask an admin to relink after restarting. M’Cheyne and Chronological sync only to the same schedule on another site.
+Use **Profile → Plan length** to choose a plan or follow the run default. Admins can make the same choice on a reader’s Admin page and set the group default to Bible 270 or Plus95. Turning +95 on or off keeps the current attempt. Switching to a different schedule requires confirmation and starts at Day 1 today.
+
+Use **Profile → Restart your plan** to start again, even on the same plan. Your group stays on its schedule, and old check-offs are kept as history. The public **Reflections** page shares posts across plans with their original passages where known.
 
 Use **My Progress → Print checklist** for a compact black-and-white copy of your plan, with a box for each passage.
 
@@ -147,7 +147,8 @@ Review the [changelog](CHANGELOG.md) before deploying and run **all current migr
 - `20260101000025` enables admin roles in the panel. Configured admins become Site-admins and keep their access.
 - `20260101000026` saves restart snapshots so future new runs can be reverted.
 - `20260101000027` stores admin-added Scripture frame texts.
-- `20260101000030` adds the per-run Plus95 default; `20260101000031` adds reader overrides. Existing readers inherit their run’s setting.
+- `20260101000030` and `20260101000031` add Plus95 defaults and reader overrides.
+- `20260101000032` adds personal restarts; `20260101000033` and `20260101000034` store the chosen schedule and reflection origins.
 
 **Schedule changes do not remap existing day-based check-offs.** Compared with 1.13.3, the current default Psalms/Proverbs assignments differ on days 112–113 and 117–270, including the closing Psalm 1 reading. Review the effect on an active group before upgrading.
 
@@ -320,13 +321,15 @@ Only admins reactivate alumni; signing in or posting does not re-enroll them:
 - **New run:** zero completions and no personal start date; old history stays intact.
 - **Same run:** progress and personal start date are preserved.
 
-Each reader's **Past runs / history** table shows read-only start/end dates, archive date, and completed days.
+Each reader’s **Reading history** shows past plans, their dates, and completed days.
 
 Admin templates include `bible270/shared/admin_confirmations`, even with custom layouts. Keep this partial in host template overrides; no layout include is needed.
 
 ### Progress sync
 
-Admins can link a reader to existing, active accounts on other installations with the same email. Readers sign in only on the primary site. New check-offs sync automatically; **Sync existing progress** copies earlier completions. Both add only missing check-offs—never uncheck readings, change dates, or copy reflections. Linked readers can use different plan lengths. Extra check-offs received by a 270-day reader stay hidden until +95 is enabled. Upgrade all linked sites together when the schedule changes. Links made with the earlier two-track Plus95 schedule must be relinked; the 270-day schedule is unchanged.
+Admins can link existing, active accounts with the same email. Readers only need to sign in on the primary site. New check-offs sync one way from the primary site; **Sync existing progress** copies earlier check-offs. Neither action removes check-offs, changes dates, or copies reflections.
+
+Bible 270 and Plus95 can sync with each other. Extra check-offs stay hidden until +95 is enabled. M’Cheyne and Chronological each require the same schedule on both sites.
 
 Install migration `20260101000028` on every participating installation. Site administrators configure trust in their host initializers; no destination credentials are entered in Admin.
 
@@ -366,7 +369,7 @@ If the host already has a **persistent Active Job backend and running worker**, 
 
 In **Admin → reader → Progress sync**, select a destination, **Find account**, then **Link account**. Repeat for other destinations. Use **Sync existing progress** when wanted. Status, pending deliveries, and the latest result appear beside each link; **Unlink** stops queued updates without deleting progress. A request already being delivered may still finish.
 
-Reading assignments must match, though start dates may differ. Account links use fixed reader/run identities after matching. Alumni status, run changes (including restart/revert), or changed assignments require explicit relinking. Imported progress is never forwarded. After repeated delivery failures, inspect the error, relink, and copy existing progress again if needed.
+Links are tied to each reader’s current attempt; start dates may differ. Relink after a personal restart, run restart or revert, reactivation, or a change to the reading assignments. Imported check-offs are not forwarded. If delivery keeps failing, check the error, relink, and sync existing progress again if needed.
 
 ### Consistency ranking
 
@@ -669,15 +672,15 @@ Mount the engine and add a CMS navigation link to use its own themed pages. To u
 |-------|-------|
 | `bible270_readers` | Identity, provider/uid or polymorphic owner, personal start date, preferences, and persistent `admin` boolean |
 | `bible270_plan_runs` | Current-run marker, shared start date, and archive timestamp |
-| `bible270_participations` | One row per reader, run, and attempt; holds status and calendar dates |
+| `bible270_participations` | One row per reader, run, and attempt; holds the schedule, status, and dates |
 | `bible270_checkoffs` | Reader and participation references; one row per participation/day/track/part, protected by a unique index |
-| `bible270_comments` | Day/track reflections and replies, stored as plain text or safely rendered Markdown |
+| `bible270_comments` | Reflections and replies with their original schedule and passages |
 | `bible270_likes` | Reader likes on comments |
 | `bible270_settings` | Current shared-date override, enrollment state, and administrative settings |
 | `bible270_scripture_frames` | Admin-added passages, translation credits, and enabled status; shared across runs |
 | `bible270_sign_in_tokens` | Email, token digest, expiry, and consumption time |
 
-A complete day requires all parts of all three tracks. Progress uses the current attempt, or the latest historical attempt if absent. Attempts are never added together. Reflections, replies, and likes belong to readers and remain shared across groups. **Progress and visible reflections are public, not private journals.**
+A day is complete when all its assigned readings are checked off. Progress uses one attempt at a time. Reflections, replies, and likes stay shared across plans and groups. **Progress and visible reflections are public.**
 
 ## Routes (inside the mount point)
 

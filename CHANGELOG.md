@@ -4,9 +4,13 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-26
+
 ### Added
 
-- choose Chronological Bible in a Year, a 365-day reading plan in historical order
+- choose Chronological Bible in a Year, a 365-day whole-Bible plan in historical order
+
+**Upgrade:** No new migrations from `1.25.0`. Chronological progress sync requires the same schedule on both sites.
 
 ## [1.25.0] - 2026-12-26
 
@@ -997,7 +1001,8 @@ This is the initial public release.
 
 - Email sign-in requires working Action Mailer delivery in the host application. Set `config.mailer_from`; delivery is inline by default, or set `email_sign_in_deliver_later` when a queue backend is available.
 
-[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.25.0...main
+[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.26.0...main
+[1.26.0]: https://github.com/avonderluft/bible270/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/avonderluft/bible270/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/avonderluft/bible270/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/avonderluft/bible270/compare/v1.22.0...v1.23.0
