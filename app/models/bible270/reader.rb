@@ -105,18 +105,19 @@ module Bible270
     end
 
     def self.completed_days_by_id
-      Checkoff.within_run_schedule.where(participation_id: Participation.chosen.select(:id))
-        .group(:reader_id, :day).count.each_with_object(Hash.new(0)) do |((reader_id, day), done), totals|
-        totals[reader_id] += 1 if done >= Plan.total_parts(day)
-      end
+      Checkoff.completed_days_by(:reader_id, Checkoff.within_run_schedule.where(participation_id: Participation.chosen.select(:id)))
     end
 
     # A day is completed when its final required checkoff is created, so MAX(created_at)
     # is the completion moment. Keep reader_id as a deterministic tie-breaker.
-    def self.completers_for(day)
-      reader_ids = Checkoff.within_run_schedule.where(day: day, participation_id: Participation.active.select(:id))
+    def self.completers_for(day, schedule: Plan)
+      required = schedule.total_parts(day)
+      return [] if required.zero?
+
+      memberships = Participation.active.for_schedule(schedule)
+      reader_ids = Checkoff.within_run_schedule.where(day: day, participation_id: memberships.select(:id))
         .group(:reader_id)
-        .having('COUNT(*) >= ?', Plan.total_parts(day))
+        .having('COUNT(*) >= ?', required)
         .order(Checkoff.arel_table[:created_at].maximum.asc, :reader_id)
         .pluck(:reader_id)
       readers_by_id = with_avatar.where(id: reader_ids).index_by(&:id)
@@ -514,20 +515,25 @@ module Bible270
     end
 
     def restart_personal_plan!(choice, expected_participation_id:)
-      raise Participation::InvalidPlanLength unless %w[270 365].include?(choice)
+      raise Participation::InvalidPlanLength unless Participation::RESTART_CHOICES.include?(choice)
 
       membership = with_current_participation_lock(expected_participation_id) do |previous|
-        raise Participation::PersonalRestartUnavailable unless previous.personal_restart_lengths.include?(choice.to_i)
+        restart_attempt!(previous, choice, plus95_override: choice == '365')
+      end
+      reload_progress
+      membership
+    end
 
-        today = Bible270.today
-        # Freeze the old length before the shared default can change.
-        previous.plus95_override = previous.plan_days == Plan::EXTENDED_DAYS if previous.plus95_override_available?
-        previous.archive!(on: today)
-        update_columns(started_on: today)
-        attributes = { plan_run: previous.plan_run, joined_at: Time.current, started_on: today,
-                       attempt: previous.attempt + 1, personal_restart: true }
-        attributes[:plus95_override] = choice == '365' if previous.plus95_override_available?
-        participations.create!(attributes)
+    def update_plan_length!(choice, expected_participation_id:, confirmed: false)
+      mcheyne = choice == Mcheyne::KEY
+      override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength unless mcheyne }
+      membership = with_current_participation_lock(expected_participation_id) do |previous|
+        if mcheyne == previous.mcheyne?
+          save_plus95_override!(previous, override) unless mcheyne
+          previous
+        else
+          switch_schedule!(previous, mcheyne: mcheyne, override: override, confirmed: confirmed)
+        end
       end
       reload_progress
       membership
@@ -536,12 +542,46 @@ module Bible270
     def update_plus95_override!(choice, expected_participation_id:)
       override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength }
       with_current_participation_lock(expected_participation_id) do |membership|
-        raise PlanRun::Plus95Unavailable unless membership.plus95_override_available?
-
-        membership.update!(plus95_override: override)
+        save_plus95_override!(membership, override)
         membership.plan_days
       end
     end
+
+    def save_plus95_override!(membership, override)
+      raise Participation::InvalidPlanLength if membership.mcheyne?
+      raise PlanRun::Plus95Unavailable unless membership.plus95_override_available?
+
+      membership.update!(plus95_override: override)
+    end
+
+    def switch_schedule!(previous, mcheyne:, override:, confirmed:)
+      extended = override.nil? ? previous.plan_run.plus95_enabled? : override
+      choice = extended ? '365' : '270'
+      choice = Mcheyne::KEY if mcheyne
+      raise Participation::PersonalRestartUnavailable unless previous.personal_restart_choices.include?(choice)
+      raise Participation::PlanChangeConfirmationRequired unless confirmed
+
+      restart_attempt!(previous, choice, plus95_override: override)
+    end
+
+    def restart_attempt!(previous, choice, plus95_override:)
+      raise Participation::PersonalRestartUnavailable unless previous.personal_restart_choices.include?(choice)
+
+      today = Bible270.today
+      # Freeze the old length before the shared default can change.
+      previous.plus95_override = previous.plan_days == Plan::EXTENDED_DAYS if previous.plus95_override_available?
+      previous.archive!(on: today)
+      update_columns(started_on: today)
+      attributes = { plan_run: previous.plan_run, joined_at: Time.current, started_on: today,
+                     attempt: previous.attempt + 1, personal_restart: true }
+      if choice == Mcheyne::KEY
+        attributes[:schedule_key] = Mcheyne::KEY
+      elsif previous.has_attribute?(:plus95_override)
+        attributes[:plus95_override] = plus95_override
+      end
+      participations.create!(attributes)
+    end
+    private :save_plus95_override!, :switch_schedule!, :restart_attempt!
 
     def with_current_participation_lock(expected_participation_id)
       run = PlanRun.current
@@ -607,13 +647,16 @@ module Bible270
     end
     private :enroll_in_current_run!, :protect_archived_schedule, :sync_participation_start_date, :with_writable_progress
 
+    def schedule_key = participation&.schedule_key || Participation::DEFAULT_SCHEDULE_KEY
+    def schedule = participation&.schedule || Plan
+    def mcheyne? = schedule_key == Mcheyne::KEY
     def plan_days = participation&.plan_days || Plan::DAYS
 
     def valid_plan_day?(day) = Plan.valid_day?(day, days: plan_days)
 
     # {day => number of parts checked off}
     def checked_counts
-      @checked_counts ||= checkoffs.where(day: 1..plan_days).group(:day).count
+      @checked_counts ||= checkoffs.within_run_schedule.where(day: 1..plan_days).group(:day).count
     end
 
     # Tracks ticked on a day, counted from the single grouped query in
@@ -627,7 +670,7 @@ module Bible270
       done = checked_count(day)
       return :none if done.zero?
 
-      done >= Plan.total_parts(day) ? :complete : :partial
+      done >= schedule.total_parts(day) ? :complete : :partial
     end
 
     def partial_days
@@ -638,7 +681,7 @@ module Bible270
       return [] unless valid_plan_day?(day)
 
       missing_parts_on(day).map do |track, part|
-        { track: track, part: part, reference: Plan.parts_for(day, track).fetch(part) }
+        { track: track, part: part, reference: schedule.parts_for(day, track).fetch(part) }
       end
     end
 
@@ -659,29 +702,29 @@ module Bible270
       return read_parts_for(day, track).include?(part) if part
 
       # No part given: the track counts as read only when every chapter is.
-      required = Plan.part_count(day, track)
+      required = schedule.part_count(day, track)
       required.positive? && read_parts_for(day, track).size >= required
     end
 
     def track_partially_read?(day, track)
       done = read_parts_for(day, track).size
-      done.positive? && done < Plan.part_count(day, track)
+      done.positive? && done < schedule.part_count(day, track)
     end
 
     def day_complete?(day)
       n = checked_counts[day].to_i
-      n.positive? && n >= Plan.total_parts(day)
+      n.positive? && n >= schedule.total_parts(day)
     end
 
     def days_completed
-      checked_counts.count { |day, n| n >= Plan.total_parts(day) }
+      checked_counts.count { |day, n| n >= schedule.total_parts(day) }
     end
 
     # Days on which this track is *finished*. Counting rows would count chapters
     # now that an Old Testament reading has one per chapter.
     def days_read_in(track)
       checkoffs.where(track: track.to_s, day: 1..plan_days).group(:day).count
-        .count { |day, done| done >= Plan.part_count(day, track) }
+        .count { |day, done| done >= schedule.part_count(day, track) }
     end
 
     def completion_percent
@@ -733,8 +776,8 @@ module Bible270
 
     # [[track, part], ...] not yet ticked on this day.
     def missing_parts_on(day)
-      wanted = Plan.present_tracks(day).flat_map do |track|
-        Array.new(Plan.part_count(day, track)) { |part| [track, part] }
+      wanted = schedule.present_tracks(day).flat_map do |track|
+        Array.new(schedule.part_count(day, track)) { |part| [track, part] }
       end
       have = checkoffs.where(day: day).pluck(:track, :part)
 

@@ -1,13 +1,14 @@
 <%# locals: (reader:) %>
 <% days = reader.plan_days %>
-<% tracks = days > Bible270::Plan::DAYS ? Bible270::Plan.all_tracks : Bible270::Plan::TRACKS %>
+<% schedule = reader.schedule %>
 <div class="b270-tracks">
-  <% tracks.each do |track, t| %>
-    <% total = Bible270::Plan.track_days(track, days: days) %>
+  <% schedule.all_tracks.each do |track, t| %>
+    <% total = schedule.track_days(track, days: days) %>
+    <% next if total.zero? %>
     <% read = reader.days_read_in(track) %>
     <div class="b270-tm">
       <span class="lab"><span class="b270-rib" style="background:<%= t[:color] %>"></span><%= t[:label] %></span>
-      <span class="b270-bar"><i style="width:<%= total.zero? ? 0 : (read.to_f / total * 100).round %>%;background:<%= t[:color] %>"></i></span>
+      <span class="b270-bar"><i style="width:<%= (read.fdiv(total) * 100).round %>%;background:<%= t[:color] %>"></i></span>
       <span class="val"><%= read %>/<%= total %></span>
     </div>
   <% end %>

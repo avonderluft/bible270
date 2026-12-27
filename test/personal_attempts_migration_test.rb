@@ -4,6 +4,8 @@ require 'test_helper'
 
 if RAILS_LOADED
   require_relative '../db/migrate/20260101000032_add_personal_attempts_to_bible270_participations'
+  require_relative '../db/migrate/20260101000033_add_schedule_key_to_bible270_participations'
+  require_relative '../db/migrate/20260101000034_add_origin_to_bible270_comments'
 
   class PersonalAttemptsMigrationTest < Minitest::Test
     class IsolatedRecord < ActiveRecord::Base
@@ -68,6 +70,26 @@ if RAILS_LOADED
       assert_equal [[1, 1, 1, 0, '2026-01-01'], [1, 1, 2, 1, '2026-02-01']], participation_rows
       assert_equal [1], @connection.select_values('SELECT participation_id FROM bible270_checkoffs')
       assert_raises(ActiveRecord::RecordNotUnique) { insert_restart }
+    end
+
+    def test_schedule_migration_preserves_progress_and_refuses_to_relabel_mcheyne_on_rollback
+      schedule = AddScheduleKeyToBible270Participations.new
+      schedule.exec_migration(@connection, :up)
+      assert_equal ['bible270'], @connection.select_values('SELECT schedule_key FROM bible270_participations')
+      @connection.execute("UPDATE bible270_participations SET schedule_key = 'mcheyne'")
+      assert_raises(ActiveRecord::IrreversibleMigration) { schedule.exec_migration(@connection, :down) }
+      assert_equal ['mcheyne'], @connection.select_values('SELECT schedule_key FROM bible270_participations')
+      assert_equal [1], @connection.select_values('SELECT participation_id FROM bible270_checkoffs')
+    end
+
+    def test_origin_rollback_does_not_erase_reflection_context
+      @connection.create_table(:bible270_comments) { |table| table.text :body }
+      origin = AddOriginToBible270Comments.new
+      origin.exec_migration(@connection, :up)
+      @connection.execute("INSERT INTO bible270_comments (body, schedule_key) VALUES ('M’Cheyne reflection', 'mcheyne')")
+      assert_raises(ActiveRecord::IrreversibleMigration) { origin.exec_migration(@connection, :down) }
+      assert @connection.column_exists?(:bible270_comments, :passage_reference_snapshot)
+      assert_equal ['mcheyne'], @connection.select_values('SELECT schedule_key FROM bible270_comments')
     end
 
   private

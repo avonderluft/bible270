@@ -61,6 +61,58 @@ if RAILS_LOADED
       assert_overview(365)
     end
 
+    def test_switching_to_mcheyne_asks_for_confirmation_and_keeps_history
+      previous = @reader.participation
+      @reader.mark_day_complete!(1)
+      reflection = @reader.comments.create!(day: 1, body: 'Keep my reflection')
+      sign_in
+      get profile_path
+      assert_select '#b270-profile-plus95 option[value="mcheyne"]', text: 'M’Cheyne (365 days)'
+
+      choice = params_for('mcheyne')
+      assert_no_difference('Bible270::Participation.count') { patch plus95_path, params: choice }
+      assert_redirected_to "#{profile_path}#b270-profile-plus95"
+      follow_redirect!
+      assert_select "form[action='#{plus95_path}']" do
+        assert_select 'p', text: %r{Switch to M’Cheyne \(365 days\) and start at Day 1 today\?}
+        assert_select 'input[name="confirm_restart"][value="1"]'
+      end
+      assert previous.reload.active?
+
+      confirmation = choice.merge(confirm_restart: '1')
+      assert_difference('Bible270::Participation.count', 1) { patch plus95_path, params: confirmation }
+      follow_redirect!
+      assert_select '#b270-profile-plus95 option[value="mcheyne"][selected]'
+      assert_no_difference('Bible270::Participation.count') { patch plus95_path, params: confirmation }
+      assert_match(%r{changed}, flash[:alert])
+      @reader.reload
+      refute previous.reload.active?
+      assert_equal [1], previous.checkoffs.distinct.pluck(:day)
+      assert_equal [reflection.id], @reader.comments.ids
+      assert @reader.mcheyne?
+      assert_equal 1, @reader.today_day
+      assert_empty @reader.checkoffs
+    end
+
+    def test_switching_from_mcheyne_to_run_default_starts_fresh_and_inherits_the_run_length
+      @reader.restart_personal_plan!('mcheyne', expected_participation_id: @reader.participation.id)
+      @reader.mark_day_complete!(1)
+      previous = @reader.participation
+      @run.update!(plus95_enabled: true)
+      sign_in
+
+      choice = params_for('default')
+      assert_no_difference('Bible270::Participation.count') { patch plus95_path, params: choice }
+      assert_redirected_to "#{profile_path}#b270-profile-plus95"
+      patch plus95_path, params: choice.merge(confirm_restart: '1')
+      @reader.reload
+      refute @reader.mcheyne?
+      assert_nil @reader.participation.plus95_override
+      assert_equal 365, @reader.plan_days
+      assert_equal [1], previous.reload.checkoffs.distinct.pluck(:day)
+      assert_empty @reader.checkoffs
+    end
+
     def test_visitors_see_run_length_and_hosts_keep_custom_taglines
       Bible270.config.tagline = 'A 270-day journey through Scripture'
       assert_overview(270)

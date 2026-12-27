@@ -1,7 +1,11 @@
-<% draft_key = ["bible270", "draft", "v1", Bible270.config.mount_at, current_reader.id,
-                    day, comment.parent_id.presence || "root"].join(":") %>
-<% posting_reply = comment.parent_id.present? %>
-<%= form_with model: comment, url: day_comments_path(day), method: :post,
+<% posting_reply = comment.reply? %>
+<% schedule_key = comment.origin_schedule_key %>
+<% draft_plan = schedule_key unless schedule_key == Bible270::Comment::LEGACY_SCHEDULE_KEY %>
+<% membership = current_reader.participation unless posting_reply %>
+<% draft_attempt = "attempt-#{membership.id}" if membership&.personal_restart? %>
+<% draft_key = ["bible270", "draft", "v1", Bible270.config.mount_at, draft_plan, draft_attempt,
+                current_reader.id, day, comment.parent_id.presence || "root"].compact.join(":") %>
+<%= form_with model: comment, url: day_comments_path(day, **comment.discussion_route_options(viewer_schedule_key: b270_schedule_key)), method: :post,
       id: "new_comment_form", class: "b270-form",
       data: { turbo_stream: true, b270_draft: true, b270_draft_key: draft_key,
               b270_draft_errors: comment.errors.any?, b270_draft_posted: local_assigns.fetch(:posted, false),
@@ -11,13 +15,15 @@
   <% if comment.errors.any? %>
     <p style="color:var(--oxblood);font-size:13px"><%= comment.errors.full_messages.to_sentence %></p>
   <% end %>
-  <% if comment.parent_id.present? && (parent = Bible270::Comment.for_day(day).find_by(id: comment.parent_id)) %>
+  <% if posting_reply && (parent = comment.parent) %>
     <p class="b270-replying">
       Replying to <strong><%= parent.reader.display_name %></strong>
-      · <%= link_to "cancel", day_path(day, anchor: "new_comment_form") %>
+      · <%= link_to "cancel", day_path(day, **comment.discussion_route_options(viewer_schedule_key: b270_schedule_key),
+                                     anchor: "new_comment_form") %>
     </p>
   <% end %>
   <%= f.hidden_field :parent_id %>
+  <%= hidden_field_tag :participation_id, membership.id if membership %>
   <%= render "bible270/comments/editor", form: f, comment: comment,
         label_text: (posting_reply ? "Reply" : "Reflection"),
         placeholder: (posting_reply ? "Write your reply…" : "Share a reflection on today's reading…") %>
@@ -25,9 +31,9 @@
   <div class="row">
     <span class="b270-select-wrap b270-track-select-wrap">
       <%= f.select :track,
-            b270_reflection_track_options(day), { selected: comment.track.to_s },
+            comment.origin_track_options, { selected: (comment.track || comment.parent&.track).to_s },
             class: "b270-select", aria: { label: "Reading this reflection relates to" } %>
     </span>
-    <%= f.submit "Post reflection", class: "b270-btn" %>
+    <%= f.submit (posting_reply ? "Post reply" : "Post reflection"), class: "b270-btn" %>
   </div>
 <% end %>

@@ -1,8 +1,9 @@
-<% content_for :title, "My Progress — #{Bible270.config.app_name}" %>
+<% plan_name = Bible270::Mcheyne::NAME if @reader&.mcheyne? %>
+<% content_for :title, ['My Progress', plan_name, Bible270.config.app_name].compact.join(' — ') %>
 
 <p class="b270-eyebrow">My Progress</p>
 <div class="b270-progress-heading">
-  <h1>Your reading journey</h1>
+  <h1>Your <%= "#{plan_name} " if plan_name %>reading journey</h1>
   <% if @reader %>
     <%= link_to "Print checklist", print_progress_path, class: "b270-btn", data: { turbo: false } %>
   <% end %>

@@ -58,9 +58,11 @@ module Bible270
           raise Conflict, 'A completion batch must contain at most 5000 readings'
         end
 
-        # Retain the link's digest for base-only batches, including for older peers.
+        # Only promote a Bible270 base link to +95. Other schedules keep their
+        # pinned digest even when their readings fall after day 270.
         fingerprint = link.plan_fingerprint
-        if readings.any? { |triple| triple.is_a?(Array) && triple.first.is_a?(Integer) && triple.first > Plan::DAYS }
+        if readings.any? { |triple| triple.is_a?(Array) && triple.first.is_a?(Integer) && triple.first > Plan::DAYS } &&
+           fingerprint == ProgressSync.fingerprint(days: Plan::DAYS)
           fingerprint = ProgressSync.fingerprint(days: Plan::EXTENDED_DAYS)
         end
 

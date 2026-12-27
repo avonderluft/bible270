@@ -1,23 +1,33 @@
 <%
-  t = b270_track(track)
+  schedule = local_assigns.fetch(:schedule) { b270_schedule }
+  t = b270_track(track, schedule: schedule)
   ref = readings[track]
-  parts = Bible270::Plan.parts_for(day, track)
+  parts = schedule.parts_for(day, track)
+  mcheyne = schedule == Bible270::Mcheyne
+  version = b270_bible_version
+  version_per_passage = mcheyne && Bible270::Translations.original_languages?(version)
+  part_label = if mcheyne
+                 'passages'
+               elsif day > Bible270::Plan::DAYS
+                 'parts'
+               else
+                 'chapters'
+               end
   read_parts = signed_in? ? current_reader.read_parts_for(day, track) : []
   done = ref.present? && read_parts.size >= parts.size
   can_check_off = signed_in? && !current_reader.alumni?
 %>
 <% if ref %>
   <div class="b270-reading <%= track %> <%= 'multi' if parts.size > 1 %> <%= 'done' if done %>"
-       id="reading_<%= day %>_<%= track %>">
-    <%# One box per chapter. A reading of a single chapter keeps the original
-        single-box layout. The multi layout is a block, not a flex row, so each
-        chapter's box sits in the same column as the single box on other tracks. %>
+       id="reading_<%= day %>_<%= track %>" <%= tag.attributes(style: "border-left-color:#{t[:color]}") if mcheyne %>>
+    <%# The multi layout lines up each passage's box with the single-box tracks. %>
     <% if parts.size > 1 %>
       <div class="b270-rbody">
         <div class="b270-cat"><%= t[:label] %></div>
         <ul class="b270-parts">
           <% parts.each_with_index do |part_ref, index| %>
             <% part_done = read_parts.include?(index) %>
+            <% check_style = mcheyne && part_done ? "background:#{t[:color]};border-color:#{t[:color]}" : nil %>
             <li class="b270-part <%= 'done' if part_done %>">
               <% if can_check_off %>
                 <%= button_to toggle_checkoff_part_path(day, track, index), class: "b270-toggle",
@@ -27,19 +37,20 @@
                                       b270_success: (part_done ? "Reading marked unread." : "Reading marked read."),
                                       b270_failure: "Couldn’t update that reading. Try again." } },
                       aria: { label: (part_done ? "Mark #{part_ref} unread" : "Mark #{part_ref} read") } do %>
-                  <span class="b270-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+                  <span class="b270-check" <%= tag.attributes(style: check_style) %>><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
                 <% end %>
               <% else %>
-                <span class="b270-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+                <span class="b270-check" <%= tag.attributes(style: check_style) %>><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
               <% end %>
               <span class="b270-ref">
                 <%= b270_passage_link part_ref %>
+                <%= b270_version_tag(version, reference: part_ref) if version_per_passage %>
               </span>
             </li>
           <% end %>
         </ul>
         <div class="b270-parts-meta">
-          <%= read_parts.size %> of <%= parts.size %> <%= day > Bible270::Plan::DAYS ? 'parts' : 'chapters' %> <%= b270_version_tag(track: track) %>
+          <%= read_parts.size %> of <%= parts.size %> <%= part_label %> <%= b270_version_tag(version, track: track) unless version_per_passage %>
         </div>
       </div>
     <% else %>

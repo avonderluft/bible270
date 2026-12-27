@@ -1,4 +1,4 @@
-<%# locals: (day:, reader:, just_completed: false, completion_event_id: nil) %>
+<%# locals: (day:, reader:, just_completed: false, completion_event_id: nil, schedule: b270_schedule) %>
 <%
   previous_day = day > 1 ? day - 1 : nil
   next_day = day < b270_plan_days ? day + 1 : nil
@@ -7,7 +7,7 @@
          else
            Bible270::Plan.date_for(day, Bible270::Setting.run_start_date, days: b270_plan_days)
          end
-  total_parts = Bible270::Plan.total_parts(day)
+  total_parts = schedule.total_parts(day)
   complete = reader&.day_complete?(day)
   completion_data = just_completed ? { b270_day_just_completed: true, b270_day: day } : {}
 %>
@@ -20,7 +20,7 @@
             "aria-label": "Previous day unavailable" %>
     <% end %>
     <div class="b270-dayhead">
-      <div class="k">Day <%= day %><% if complete %><span class="b270-badge">Complete</span><% end %></div>
+      <div class="k"><%= "#{Bible270::Mcheyne::NAME} · " if schedule == Bible270::Mcheyne %>Day <%= day %><% if complete %><span class="b270-badge">Complete</span><% end %></div>
       <% if date %>
         <div class="date">
           <%= date.strftime("%A, %B %-d, %Y") %>

@@ -50,6 +50,8 @@ module Bible270
       'AddPlus95EnabledToBible270PlanRuns' => :check_plus95_enabled,
       'AddPlus95OverrideToBible270Participations' => :check_plus95_override,
       'AddPersonalAttemptsToBible270Participations' => :check_personal_attempts,
+      'AddScheduleKeyToBible270Participations' => :check_participation_schedule,
+      'AddOriginToBible270Comments' => :check_comment_origin,
 
       'CreateActiveStorageTables' => :check_active_storage
     }.freeze
@@ -355,6 +357,18 @@ module Bible270
         missing << 'obsolete unique index bible270_participations(reader_id, plan_run_id)'
       end
       missing
+    end
+
+    def check_participation_schedule
+      table_missing(:bible270_participations, columns: %i[schedule_key]) +
+        missing_column_definitions(:bible270_participations, schedule_key: { type: :string, null: false, default: 'bible270' })
+    end
+
+    def check_comment_origin
+      table_missing(:bible270_comments, columns: %i[schedule_key passage_reference_snapshot]) +
+        missing_column_definitions(:bible270_comments,
+                                   schedule_key: { type: :string, null: false, default: 'bible270' },
+                                   passage_reference_snapshot: { type: :text, null: true, default: nil, default_function: nil })
     end
 
     def check_admin

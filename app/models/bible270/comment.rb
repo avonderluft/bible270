@@ -13,6 +13,8 @@ module Bible270
     HEART = '❤️'
     BODY_FORMAT_COLUMN = 'body_format'
     BODY_FORMATS = CommentFormatter::FORMATS
+    LEGACY_SCHEDULE_KEY = Participation::DEFAULT_SCHEDULE_KEY
+    SCHEDULE_KEYS = Participation::SCHEDULE_KEYS
     ThreadPage = Struct.new(:threads, :activity_by_id, :page, :pages, :total, keyword_init: true)
 
     self.table_name = 'bible270_comments'
@@ -27,16 +29,17 @@ module Bible270
     has_many :likes, class_name: 'Bible270::Like', dependent: :destroy, inverse_of: :comment
 
     validates :day, inclusion: { in: 1..Plan::EXTENDED_DAYS }
-    validate :extension_day_is_available, if: -> { will_save_change_to_day? || will_save_change_to_parent_id? }
+    validate :origin_is_available, on: :create
     validates :body, presence: true, length: { maximum: 4000 }
     validates :body_format, inclusion: { in: BODY_FORMATS }, if: :body_format_column?
     # A reflection can be about one track or about the whole day. The form's
     # "The whole day" option submits an empty string, so normalise it to NULL
     # before validating — allow_nil alone rejects "" with
     # "Track is not included in the list".
+    before_validation :capture_origin, on: :create
     before_validation :normalize_track
 
-    validates :track, inclusion: { in: ->(comment) { Plan.present_tracks(comment.day) } }, allow_blank: true
+    validates :track, inclusion: { in: ->(comment) { comment.origin_readings.keys } }, allow_blank: true
     validate :valid_reply_parent, if: -> { will_save_change_to_parent_id? || will_save_change_to_day? }
 
     # Fires once the reflection is really saved, so nothing is sent for one whose
@@ -50,9 +53,21 @@ module Bible270
     # Reflections are shared across runs, regardless of the viewer's plan length.
     scope :approved, -> { where(approved: true) }
     scope :hidden,   -> { where(approved: false) }
+    scope :publicly_visible, -> {
+      approved.where(parent_id: nil).or(approved.where(parent_id: unscoped.approved.where(parent_id: nil).select(:id)))
+    }
+    scope :for_schedule, ->(key) {
+      if column_names.include?('schedule_key')
+        where(schedule_key: key)
+      elsif key == LEGACY_SCHEDULE_KEY
+        all
+      else
+        none
+      end
+    }
     # Only the reflections themselves: replies are rendered under their parent, so
     # listing them again at the top level would show each twice.
-    scope :for_day,  ->(d) { approved.where(day: d, parent_id: nil).order(created_at: :asc) }
+    scope :for_day, ->(d) { approved.where(day: d, parent_id: nil).order(created_at: :asc) }
     scope :with_reader_avatars, -> {
       Reader.avatar_uploads? ? includes(reader: Reader::AVATAR_ASSOCIATIONS) : includes(:reader)
     }
@@ -61,7 +76,19 @@ module Bible270
       with_reader_avatars.includes({ likes: :reader }, { replies: [reply_reader, { likes: :reader }] })
     }
     scope :threads_for_day, ->(d) { for_day(d).with_thread_details }
-    scope :recent, -> { approved.order(created_at: :desc) }
+    scope :recent, -> { publicly_visible.order(created_at: :desc) }
+
+    def self.origin_columns?
+      (%w[schedule_key passage_reference_snapshot] - column_names).empty?
+    end
+
+    def self.schedule_for(key) = Participation.schedule_for(key)
+
+    def self.plan_label(key, day)
+      return Mcheyne::NAME if key == Mcheyne::KEY
+
+      day > Plan::DAYS ? 'Bible 270 +95' : 'Bible 270'
+    end
 
     def self.body_format_column?
       column_names.include?(BODY_FORMAT_COLUMN)
@@ -75,6 +102,55 @@ module Bible270
     end
 
     def body_format_column? = self.class.body_format_column?
+
+    def origin_schedule_key
+      if new_record?
+        parent&.origin_schedule_key || reader&.schedule_key || LEGACY_SCHEDULE_KEY
+      else
+        (self[:schedule_key] if has_attribute?(:schedule_key)) || LEGACY_SCHEDULE_KEY
+      end
+    end
+
+    def origin_schedule = self.class.schedule_for(origin_schedule_key)
+    def origin_plan_label = self.class.plan_label(origin_schedule_key, day)
+    def origin_track_label = origin_schedule.track_info(track)&.fetch(:label)
+
+    # M’Cheyne always carries its key; the old Bible 270 URLs are still useful
+    # when the destination is known to browse Bible 270 (including +95).
+    def discussion_route_options(viewer_schedule_key: nil)
+      return {} if origin_schedule_key == LEGACY_SCHEDULE_KEY && viewer_schedule_key == LEGACY_SCHEDULE_KEY
+
+      { reflection_plan: origin_schedule_key }
+    end
+
+    # The snapshot keeps all tracks for this day so changing the reflection's
+    # track cannot silently switch it to a later edition of the schedule.
+    def origin_readings
+      snapshot = self[:passage_reference_snapshot] if has_attribute?(:passage_reference_snapshot)
+      return JSON.parse(snapshot) if snapshot.present?
+      return parent.origin_readings if new_record? && parent
+      return track.present? ? { track => [] } : {} if original_passages_unavailable?
+
+      scheduled_origin_readings
+    end
+
+    # The older +95 calendar used different passages. Its days and tracks do
+    # not identify the original passages unless the track came with the new split.
+    def original_passages_unavailable?
+      persisted? && origin_schedule_key == LEGACY_SCHEDULE_KEY && day > Plan::DAYS && !%w[ga ep].include?(track) &&
+        (!has_attribute?(:passage_reference_snapshot) || self[:passage_reference_snapshot].blank?)
+    end
+
+    def origin_references
+      readings = origin_readings
+      track.present? ? readings.fetch(track, []) : readings.values.flatten
+    end
+
+    def origin_track_options
+      [['The whole day', '']] + origin_readings.keys.map do |key|
+        [origin_schedule.track_info(key)&.fetch(:label) || key, key]
+      end
+    end
 
     def rendered_body_format
       body_format_column? ? body_format.presence || CommentFormatter::PLAIN : CommentFormatter::PLAIN
@@ -167,9 +243,34 @@ module Bible270
 
   private
 
-    def extension_day_is_available
-      # The plan limits new threads, not replies to approved threads (checked below).
+    def capture_origin
+      self.track ||= parent.track if parent
+      self[:schedule_key] = origin_schedule_key if has_attribute?(:schedule_key)
+      return unless has_attribute?(:passage_reference_snapshot)
+
+      self[:passage_reference_snapshot] = (parent ? parent.origin_readings : scheduled_origin_readings).to_json
+    end
+
+    def scheduled_origin_readings
+      schedule = origin_schedule
+      readings = schedule.readings_for(day) || {}
+      if origin_schedule_key != LEGACY_SCHEDULE_KEY || day.to_i > Plan::DAYS
+        readings.compact.to_h do |key, reference|
+          [key, schedule.parts_for(day, key).presence || [reference]]
+        end
+      else
+        readings.compact.transform_values { |reference| [reference] }
+      end
+    end
+
+    def origin_is_available
+      # The reader's calendar limits new threads, not replies to visible threads.
       return if reply?
+
+      if origin_schedule_key != LEGACY_SCHEDULE_KEY &&
+         !(has_attribute?(:schedule_key) && has_attribute?(:passage_reference_snapshot))
+        errors.add(:base, 'Posting to this plan requires the reflection origin migration')
+      end
       return unless day && day > Plan::DAYS && reader
 
       days = if reader.participation

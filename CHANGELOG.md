@@ -6,6 +6,15 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- choose the 365-day M’Cheyne plan from Plan length or Restart your plan
+- share reflections across plans without losing their original plan and passages
+
+**Upgrade:** Install migrations `20260101000033` and `20260101000034`. M’Cheyne progress sync requires both sites to use the same M’Cheyne schedule.
+
+## [1.24.0] - 2026-12-26
+
+### Added
+
 - restart your 270- or 365-day plan from Day 1 today without changing the group run or losing past check-offs and reflections
 
 **Upgrade:** Install migration `20260101000032` for personal restarts. Relink progress sync for a reader after they restart.
@@ -982,7 +991,8 @@ This is the initial public release.
 
 - Email sign-in requires working Action Mailer delivery in the host application. Set `config.mailer_from`; delivery is inline by default, or set `email_sign_in_deliver_later` when a queue backend is available.
 
-[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.23.0...main
+[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.24.0...main
+[1.24.0]: https://github.com/avonderluft/bible270/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/avonderluft/bible270/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/avonderluft/bible270/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/avonderluft/bible270/compare/v1.20.0...v1.21.0

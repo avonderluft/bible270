@@ -25,7 +25,7 @@ module Bible270
       membership = Participation.chosen.find_by(reader_id: reader.id)
       with_membership_lock(membership, reader.id) do |current|
         digest = @payload['plan_fingerprint']
-        fingerprint_days!(digest)
+        fingerprint_days!(digest, schedule: current.schedule)
 
         unless reader.reload.email.to_s.strip.downcase == email && matching_readers(email).map(&:id) == [reader.id]
           raise Sync::Conflict, 'No unique active reader matches that email'
@@ -46,8 +46,9 @@ module Bible270
           raise Sync::Conflict, 'Linked membership changed; explicitly relink'
         end
 
-        days = fingerprint_days!(@payload['plan_fingerprint'])
-        readings = validated_readings!(days)
+        schedule = current.schedule
+        days = fingerprint_days!(@payload['plan_fingerprint'], schedule: schedule)
+        readings = validated_readings!(schedule: schedule, days: days)
         # Include stored +95 checkoffs even when the member's current schedule hides them.
         existing = current.checkoffs.pluck(:day, :track, :part).to_set
         missing = readings.reject { |triple| existing.include?(triple) }
@@ -118,11 +119,11 @@ module Bible270
       value
     end
 
-    def fingerprint_days!(digest)
-      Sync.fingerprint_days(digest) || raise(Sync::Conflict, 'Reading plans differ')
+    def fingerprint_days!(digest, schedule:)
+      Sync.fingerprint_days(digest, schedule: schedule) || raise(Sync::Conflict, 'Reading plans differ')
     end
 
-    def validated_readings!(days)
+    def validated_readings!(schedule:, days:)
       readings = @payload['readings']
       unless readings.is_a?(Array) && readings.length <= 5000
         raise Sync::Conflict, 'A batch must contain at most 5000 readings'
@@ -134,8 +135,7 @@ module Bible270
         end
 
         day, track, part = triple
-        unless Plan.valid_day?(day, days: days) &&
-               Plan.tracks_for(day).key?(track) && Plan.valid_part?(day, track, part)
+        unless Sync.valid_reading?(day, track, part, schedule: schedule, days: days)
           raise Sync::Conflict, 'Invalid reading'
         end
       end

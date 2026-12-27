@@ -1,4 +1,4 @@
 <%# locals: (reader:, days_completed:, percentage: false) %>
-<%= days_completed %>/<%= reader.plan_days %> days
+<%= days_completed %>/<%= reader.plan_days %> days<%= " (#{Bible270::Mcheyne::NAME})" if reader.mcheyne? %>
 <% if percentage %>· <%= (days_completed.fdiv(reader.plan_days) * 100).round %>%<% end %>
 · <%= reader.progress_status(completed_days: days_completed) %>

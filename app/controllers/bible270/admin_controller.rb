@@ -87,13 +87,23 @@ module Bible270
     end
 
     def update_reader_plus95
-      days = @reader.update_plus95_override!(params[:plus95_override], expected_participation_id: params[:participation_id])
-      redirect_to admin_reader_path(@reader), notice: "Reader’s plan length is now #{days} days."
+      membership = @reader.update_plan_length!(
+        params[:plus95_override], expected_participation_id: params[:participation_id], confirmed: params[:confirm_restart] == '1'
+      )
+      notice = if membership.id.to_s == params[:participation_id].to_s
+                 "Reader’s plan length is now #{membership.plan_days} days."
+               else
+                 'The reader’s new plan starts today on Day 1.'
+               end
+      redirect_to admin_reader_path(@reader), notice: notice
+    rescue Participation::PlanChangeConfirmationRequired
+      flash[:b270_plan_change] = { 'choice' => params[:plus95_override], 'participation_id' => params[:participation_id] }
+      redirect_to admin_reader_path(@reader, anchor: 'b270-reader-plus95'), status: :see_other
     rescue Participation::InvalidPlanLength
       redirect_to admin_reader_path(@reader), alert: 'Choose a plan length. Nothing was changed.'
-    rescue PlanRun::Plus95Unavailable
+    rescue PlanRun::Plus95Unavailable, Participation::PersonalRestartUnavailable
       redirect_to admin_reader_path(@reader),
-                  alert: 'Install the +95 override database migration before changing this setting. Nothing was changed.'
+                  alert: 'Install the pending database migrations before changing this setting. Nothing was changed.'
     end
 
     def revert

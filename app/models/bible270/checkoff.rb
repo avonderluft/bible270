@@ -5,7 +5,7 @@ module Bible270
   class Checkoff < ApplicationRecord
     self.table_name = 'bible270_checkoffs'
 
-    RecentActivity = Struct.new(:occurred_at, :day, :track, :part, :day_completed?, keyword_init: true)
+    RecentActivity = Struct.new(:occurred_at, :day, :track, :part, :day_completed?, :schedule, keyword_init: true)
 
     belongs_to :reader, class_name: 'Bible270::Reader'
     belongs_to :participation, class_name: 'Bible270::Participation', inverse_of: :checkoffs
@@ -18,16 +18,24 @@ module Bible270
     around_destroy :with_writable_participation
 
     validates :day, inclusion: { in: ->(checkoff) { 1..(checkoff.participation&.plan_days || Plan::DAYS) } }
-    validates :track, inclusion: { in: Plan.all_tracks.keys }
+    validates :track, inclusion: { in: ->(checkoff) { checkoff.schedule.all_tracks.keys } }
     validates :track, uniqueness: { scope: %i[participation_id day part] }
     validates :part, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validate  :track_present_on_day
     validate  :part_within_reading
 
     scope :within_run_schedule, -> {
-      where(day: 1..Plan::DAYS).or(
-        where(day: (Plan::DAYS + 1)..Plan::EXTENDED_DAYS, participation_id: Participation.with_plus95.select(:id))
-      )
+      base = where(day: 1..Plan::DAYS, track: Plan::TRACKS.keys)
+      plus95 = where(day: (Plan::DAYS + 1)..Plan::EXTENDED_DAYS, track: Plan::PLUS95_TRACKS.keys,
+                     participation_id: Participation.with_plus95.select(:id))
+      if Participation.column_names.include?('schedule_key')
+        mcheyne_ids = Participation.for_schedule(Mcheyne).select(:id)
+        base.where.not(participation_id: mcheyne_ids).or(plus95).or(
+          where(day: 1..Mcheyne::DAYS, track: Mcheyne::TRACKS.keys, part: 0..1, participation_id: mcheyne_ids)
+        )
+      else
+        base.or(plus95)
+      end
     }
 
     # Legacy callers (including historical chapter backfills) use insert_all
@@ -51,8 +59,9 @@ module Bible270
           next row if row.key?(:participation_id)
 
           membership = memberships.fetch(row[:reader_id])
-          if row[:day].to_i > membership.plan_days
-            raise ArgumentError, 'Check-off day is outside the run schedule'
+          day, track = row.values_at(:day, :track)
+          unless Plan.valid_day?(day, days: membership.plan_days) && membership.schedule.valid_part?(day, track, row.fetch(:part, 0))
+            raise ArgumentError, 'Check-off is outside the reader’s schedule'
           end
 
           row.merge(participation_id: membership.id)
@@ -64,8 +73,17 @@ module Bible270
     def self.completed_days_by_participation(participation_ids, through: nil)
       scope = within_run_schedule.where(participation_id: participation_ids)
       scope = scope.where(day: 1..through) if through
-      scope.group(:participation_id, :day).count.each_with_object(Hash.new(0)) do |((participation_id, day), count), totals|
-        totals[participation_id] += 1 if count >= Plan.total_parts(day)
+      completed_days_by(:participation_id, scope)
+    end
+
+    def self.completed_days_by(owner, scope)
+      counts = scope.group(arel_table[owner], arel_table[:day])
+      if Participation.column_names.include?('schedule_key')
+        counts = counts.joins(:participation).group(Participation.arel_table[:schedule_key])
+      end
+      counts.count.each_with_object(Hash.new(0)) do |((owner_id, day, key), count), totals|
+        required = Participation.schedule_for(key).total_parts(day)
+        totals[owner_id] += 1 if required.positive? && count >= required
       end
     end
 
@@ -78,11 +96,11 @@ module Bible270
     end
 
     # The most recently created check-off still present for each reader. This uses
-    # three bulk queries regardless of the number of readers displayed in Admin.
+    # bulk queries regardless of the number of readers displayed in Admin.
     def self.recent_activity_by_reader(reader_ids)
       latest_ids = within_run_schedule.where(reader_id: reader_ids, participation_id: Participation.chosen.select(:id))
         .group(:reader_id).maximum(:id).values
-      latest_checkoffs = where(id: latest_ids).index_by(&:reader_id)
+      latest_checkoffs = where(id: latest_ids).preload(:participation).index_by(&:reader_id)
       day_counts = recent_activity_day_counts(latest_checkoffs.values)
 
       latest_checkoffs.transform_values do |checkoff|
@@ -91,7 +109,8 @@ module Bible270
           day: checkoff.day,
           track: checkoff.track,
           part: checkoff.part,
-          day_completed?: day_counts.fetch([checkoff.reader_id, checkoff.day], 0) >= Plan.total_parts(checkoff.day)
+          schedule: checkoff.schedule,
+          day_completed?: day_counts.fetch([checkoff.reader_id, checkoff.day], 0) >= checkoff.schedule.total_parts(checkoff.day)
         )
       end
     end
@@ -103,6 +122,8 @@ module Bible270
         .group(:reader_id, :day).count
     end
     private_class_method :recent_activity_day_counts
+
+    def schedule = participation&.schedule || Plan
 
   private
 
@@ -148,7 +169,7 @@ module Bible270
 
     def track_present_on_day
       return if day.nil? || track.nil?
-      return if Plan.present_tracks(day).include?(track)
+      return if schedule.present_tracks(day).include?(track)
 
       errors.add(:track, "is not part of day #{day}")
     end
@@ -157,7 +178,7 @@ module Bible270
     # of three chapters has parts 0, 1 and 2.
     def part_within_reading
       return if day.nil? || track.nil? || part.nil?
-      return if Plan.valid_part?(day, track, part)
+      return if schedule.valid_part?(day, track, part)
 
       errors.add(:part, "is not part of the #{track} reading on day #{day}")
     end

@@ -7,7 +7,7 @@ module Bible270
     def toggle
       return unless require_reader!
 
-      @comment = Comment.approved.find_by(id: params[:id])
+      @comment = Comment.publicly_visible.find_by(id: params[:id])
       head :not_found and return unless @comment
 
       requested_state = params[:liked] if params.key?(:liked)
@@ -24,7 +24,8 @@ module Bible270
         format.turbo_stream
         format.html do
           message = liked ? 'Reflection liked.' : 'Like removed.'
-          redirect_to day_path(@comment.day, anchor: "comment-#{@comment.id}"),
+          redirect_to day_path(@comment.day, **@comment.discussion_route_options(viewer_schedule_key: b270_schedule_key),
+                                             anchor: "comment-#{@comment.id}"),
                       flash: { b270_interaction_status: message }
         end
       end

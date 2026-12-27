@@ -19,11 +19,12 @@
     <% unless comment.reply? %>
       <span class="b270-select-wrap b270-track-select-wrap">
         <%= f.select :track,
-              b270_reflection_track_options(comment.day), { selected: comment.track.to_s },
+              comment.origin_track_options, { selected: comment.track.to_s },
               class: "b270-select", aria: { label: "Reading this reflection relates to" } %>
       </span>
     <% end %>
     <%= f.submit "Save", class: "b270-btn" %>
-    <%= link_to "Cancel", day_path(comment.day, anchor: "comment-#{comment.id}"), class: "b270-linkbtn" %>
+    <%= link_to "Cancel", day_path(comment.day, **comment.discussion_route_options(viewer_schedule_key: b270_schedule_key),
+                                 anchor: "comment-#{comment.id}"), class: "b270-linkbtn" %>
   </div>
 <% end %>

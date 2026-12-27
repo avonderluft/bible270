@@ -60,12 +60,15 @@ module Bible270
       @on = Plan.to_date(on)
       return message.perform_deliveries = false unless @on && Plan.valid_day?(@day, days: @reader.plan_days)
 
-      readings = Plan.readings_for(@day)
-      @readings = Plan.tracks_for(@day).filter_map do |track, info|
+      schedule = @reader.schedule
+      readings = schedule.readings_for(@day)
+      @readings = schedule.tracks_for(@day).filter_map do |track, info|
         reference = readings[track]
         [info.fetch(:label), reference] if reference
       end
       @app_name = Bible270.config.app_name
+      @schedule_name = Mcheyne::NAME if @reader.mcheyne?
+      # This opens the signed-in reader’s own reading day, not a reflection-only discussion.
       @day_url = day_url_for(@day)
       @profile_url = profile_url
 
@@ -127,12 +130,13 @@ module Bible270
     def prepare_comment(comment_id)
       return false unless Bible270.config.mention_notifications
 
-      @comment = Comment.find_by(id: comment_id)
+      @comment = Comment.publicly_visible.find_by(id: comment_id)
       return false if @comment.nil?
 
       @author = @comment.reader
       @app_name = Bible270.config.app_name
-      @day_url = day_url_for(@comment.day)
+      @day_url = engine_url(:day_url, @comment.day, **@comment.discussion_route_options,
+                            anchor: "comment-#{@comment.id}")
       @profile_url = profile_url
       true
     end
@@ -150,12 +154,12 @@ module Bible270
       mail to: @reader.email, subject: subject, template_name: 'comment_notice'
     end
 
-    def engine_url(helper, *)
+    def engine_url(helper, *, **)
       host = Bible270.config.mailer_host
       return nil if host.blank?
 
       Bible270::Engine.routes.url_helpers.public_send(
-        helper, *,
+        helper, *, **,
         host: host,
         protocol: host.start_with?('localhost') ? 'http' : 'https'
       )

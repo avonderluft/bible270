@@ -7,7 +7,7 @@
     <% if signed_in? && current_reader.id == @reader.id %>
       <p style="margin:2px 0 0"><%= link_to 'Edit your name', profile_path, class: 'b270-linkbtn' %></p>
     <% end %>
-    <p style="margin:2px 0 0;color:var(--faint);font-size:14px"><%= @days_completed %> of <%= @reader.plan_days %> days complete · <%= @reader.completion_percent %>%</p>
+    <p style="margin:2px 0 0;color:var(--faint);font-size:14px"><%= "#{Bible270::Mcheyne::NAME} · " if @reader.mcheyne? %><%= @days_completed %> of <%= @reader.plan_days %> days complete · <%= @reader.completion_percent %>%</p>
   </div>
 </div>
 
@@ -22,5 +22,8 @@
         conversations: true, editable: b270_admin_view? %>
 </div>
 
+<% if @reader.schedule_key != b270_schedule_key %>
+  <p class="b270-hint">These days show this reader’s progress on a different reading plan.</p>
+<% end %>
 <%= render "bible270/shared/day_index", reader: @reader, expanded: true %>
 <%= render "bible270/shared/interaction_ui" %>

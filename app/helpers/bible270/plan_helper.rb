@@ -4,8 +4,8 @@ module Bible270
   module PlanHelper
     PASSAGE_LINK_TARGET = 'bible270_scripture'
 
-    def b270_track(track)
-      Plan.track_info(track)
+    def b270_track(track, schedule: Plan)
+      schedule.track_info(track)
     end
 
     # Path that begins the OmniAuth request phase. Must be POSTed to: OmniAuth
@@ -142,12 +142,18 @@ module Bible270
     end
 
     # Small grey "(NKJV)" after a reading, so it's clear which translation the
-    # link opens in. The original-language preference names the actual language
-    # used for each track rather than repeating the combined preference code.
-    def b270_version_tag(version = nil, track: nil)
+    # M’Cheyne tracks can contain both testaments, so use the passage itself
+    # rather than its track to label an original-language link.
+    def b270_version_tag(version = nil, track: nil, reference: nil)
       label = version || b270_bible_version
-      if Translations.original_languages?(label) && track
-        label = label == Translations::ALL_GREEK || %w[nt ga ep].include?(track.to_s) ? 'Greek' : 'Hebrew'
+      if Translations.original_languages?(label) && (track || reference)
+        new_testament = if reference
+                          start = Translations.reference_start(reference)
+                          start && start.first >= Versification::VERSES.keys.index('Matthew')
+                        else
+                          %w[nt ga ep].include?(track.to_s)
+                        end
+        label = label == Translations::ALL_GREEK || new_testament ? 'Greek' : 'Hebrew'
       end
 
       content_tag :span, "(#{label})", class: 'b270-version'
@@ -196,13 +202,20 @@ module Bible270
     end
 
     def b270_reader_activity_description(activity)
-      day_link = link_to "Day #{activity.day}", day_path(activity.day), title: b270_day_readings(activity.day)
+      schedule = activity.schedule || Plan
+      title = b270_day_readings(activity.day, schedule: schedule)
+      day = "Day #{activity.day}"
+      day_label = if schedule == b270_viewer_schedule
+                    link_to day, day_path(activity.day), title: title
+                  else
+                    tag.span(day, title: title)
+                  end
 
       if activity.day_completed?
-        safe_join(['completed ', day_link])
+        safe_join(['completed ', day_label])
       else
-        reference = Plan.parts_for(activity.day, activity.track).fetch(activity.part)
-        safe_join(["checked off “#{reference}” for ", day_link])
+        reference = schedule.parts_for(activity.day, activity.track).fetch(activity.part)
+        safe_join(["checked off “#{reference}” for ", day_label])
       end
     end
 
@@ -227,16 +240,22 @@ module Bible270
     # includes date, progress, today, and reflection state for assistive technology.
     def b270_day_cell(day, reader: nil, today: nil, start_date: reader&.effective_start_date,
                       browse_days: reader&.plan_days || Plan::DAYS)
-      label = b270_day_cell_label(day, reader: reader, today: today, start_date: start_date)
+      schedule = reader&.schedule || Plan
+      readings = b270_day_readings(day, schedule: schedule)
+      label = b270_day_cell_label(day, reader: reader, today: today, start_date: start_date, readings: readings)
       options = {
         class: b270_day_cell_classes(day, reader: reader, today: today),
-        title: b270_day_readings(day),
+        title: readings,
         aria: { label: label }
       }
-      day <= browse_days ? link_to(day, day_path(day), options) : tag.span(day, **options)
+      # Public profiles can show another schedule, but a day URL uses the viewer's.
+      return tag.span(day, **options) if day > browse_days || schedule != b270_viewer_schedule
+
+      link_to(day, day_path(day), options)
     end
 
-    def b270_day_cell_label(day, reader: nil, today: nil, start_date: reader&.effective_start_date)
+    def b270_day_cell_label(day, reader: nil, today: nil, start_date: reader&.effective_start_date,
+                            readings: b270_day_readings(day, schedule: reader&.schedule || Plan))
       parts = ["Day #{day}"]
       date = Plan.date_for(day, start_date, days: Plan::EXTENDED_DAYS)
       parts << date.strftime('%A, %B %-d, %Y') if date
@@ -245,8 +264,8 @@ module Bible270
         parts << status
       end
       parts << 'today' if today == day
-      parts << 'has reflections' if b270_days_with_reflections.include?(day)
-      parts << b270_day_readings(day)
+      parts << 'has reflections' if b270_days_with_reflections(reader&.schedule_key || 'bible270').include?(day)
+      parts << readings
       parts.join('. ')
     end
 
@@ -254,50 +273,48 @@ module Bible270
     # it toggles the day rather than navigating to it.
     def b270_day_cell_classes(day, reader: nil, today: nil)
       classes = ['b270-cell', b270_day_status_class(reader, day)]
-      classes << 'talk' if b270_days_with_reflections.include?(day)
+      classes << 'talk' if b270_days_with_reflections(reader&.schedule_key || 'bible270').include?(day)
       classes << 'now' if today && day == today
 
       classes.reject(&:blank?).join(' ')
     end
 
     # "Genesis 1-3 · Matthew 1 · Psalm 1" as plain text, for a title attribute.
-    def b270_day_readings(day)
-      readings = Bible270::Plan.readings_for(day)
-      Plan.tracks_for(day).keys.filter_map { |track| readings[track] }.join(' · ')
+    def b270_day_readings(day, schedule: Plan)
+      readings = schedule.readings_for(day) || {}
+      schedule.tracks_for(day).keys.filter_map { |track| readings[track] }.join(' · ')
     end
 
     # The same references as links to the passage, in the reader's own translation
     # when they have chosen one — b270_passage_url falls back to the site default
     # for a visitor.
-    def b270_day_reading_links(day)
-      # Keep the base plan's familiar three summaries; +95 summaries can join
-      # multiple books or chapter ranges, which chapter-based providers truncate.
-      references = if day > Plan::DAYS
-                     Plan.present_tracks(day).flat_map { |track| Plan.parts_for(day, track) }
+    def b270_day_reading_links(day, schedule: Plan)
+      # Keep the base plan's summaries; other tracks may join distinct passages.
+      references = if schedule == Plan && day <= Plan::DAYS
+                     (schedule.readings_for(day) || {}).values.compact
                    else
-                     Plan.readings_for(day).values.compact
+                     schedule.present_tracks(day).flat_map { |track| schedule.parts_for(day, track) }
                    end
 
       safe_join(references.map { |ref| b270_passage_link(ref, class: 'b270-reflink') }, ' · ')
     end
 
-    def b270_reflection_track_options(day)
-      [['The whole day', '']] + Plan.present_tracks(day).map { |track| [b270_track(track)[:label], track] }
+    def b270_reflection_track_options(day, schedule: Plan)
+      [['The whole day', '']] + schedule.present_tracks(day).map { |track| [b270_track(track, schedule: schedule)[:label], track] }
     end
 
-    # The days that have at least one visible reflection, fetched once per request.
-    # Called from the layout's grid, which no controller sets up, so it cannot be an
-    # instance variable assigned in an action.
-    def b270_days_with_reflections
-      @b270_days_with_reflections ||=
-        if defined?(Bible270::Comment)
-          Bible270::Comment.approved.distinct.pluck(:day).to_set
-        else
-          Set.new
-        end
+    # A profile can render a different schedule from the viewer's layout grid.
+    def b270_days_with_reflections(schedule_key = 'bible270')
+      return Set.new unless defined?(Bible270::Comment)
+
+      @b270_days_with_reflections ||= {}
+      @b270_days_with_reflections[schedule_key] ||= Bible270::Comment.approved.where(parent_id: nil)
+        .for_schedule(schedule_key).distinct.pluck(:day).to_set
     rescue StandardError
       Set.new
     end
+
+    def b270_viewer_schedule = signed_in? ? current_reader.schedule : Plan
 
     def b270_day_status_class(reader, day)
       return '' unless reader

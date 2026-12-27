@@ -6,16 +6,17 @@
   the partial is rendered.
 %>
 <% editing = @editing_comment_id.present? && @editing_comment_id == comment.id %>
+<% origin = comment.discussion_route_options(viewer_schedule_key: b270_schedule_key) %>
 <div class="b270-comment <%= 'b270-reply' if reply %>" id="comment-<%= comment.id %>">
   <%= b270_avatar(comment.reader, size: reply ? 36 : 48) %>
   <div style="flex:1">
     <div class="b270-cmeta">
       <strong><%= link_to comment.reader.display_name, reader_path(comment.reader), style: "text-decoration:none" %></strong>
       · <%= b270_date(comment.created_at) %>
-      <% if comment.track.present? %>· <%= b270_track(comment.track)[:label] %><% end %>
+      <% if (track_label = comment.origin_track_label) %>· <%= track_label %><% end %>
       <% if comment.edited? %>· <span class="b270-edited" title="<%= b270_datetime(comment.updated_at) %>">edited</span><% end %>
       <% if b270_can_edit?(comment) %>
-        <%= link_to "edit", day_path(comment.day, edit: comment.id, anchor: "comment-#{comment.id}"),
+        <%= link_to "edit", day_path(comment.day, **origin, edit: comment.id, anchor: "comment-#{comment.id}"),
               class: "b270-cedit" %>
       <% end %>
       <% if b270_can_delete?(comment) %>
@@ -41,7 +42,7 @@
       <%= render partial: "bible270/likes/likes", locals: { comment: comment } %>
       <%# A reply may be liked but not replied to: one level deep. %>
       <% if !reply && signed_in? && comment.reader_id != current_reader.id %>
-        <%= link_to "Reply", day_path(comment.day, reply_to: comment.id, anchor: "new_comment_form"),
+        <%= link_to "Reply", day_path(comment.day, **origin, reply_to: comment.id, anchor: "new_comment_form"),
               class: "b270-linkbtn" %>
       <% end %>
     </div>

@@ -22,44 +22,21 @@ module Bible270
       return unless require_reader!
 
       @day = params[:day].to_i
-      head :bad_request and return unless Plan.valid_day?(@day, days: Plan::EXTENDED_DAYS)
+      requested_plan = params[:reflection_plan]
+      head :bad_request and return unless valid_reflection_target?(requested_plan)
 
-      @discussion_only = !Plan.valid_day?(@day, days: b270_plan_days)
       attributes = comment_params
-      # Outside the reader's plan, only an existing visible discussion can receive replies.
-      if @discussion_only && !Comment.for_day(@day).exists?(id: attributes[:parent_id])
-        head :bad_request
-        return
-      end
+      parent_id = attributes.delete(:parent_id).presence
+      parent = visible_reply_parent(parent_id, requested_plan) if parent_id
+      reflection_plan = requested_plan || parent&.origin_schedule_key || b270_schedule_key
+      @discussion_only = reflection_plan != b270_schedule_key || !Plan.valid_day?(@day, days: b270_plan_days)
+      head :bad_request and return if @discussion_only && !parent
+      return head(:conflict) if parent_id.nil? && stale_composer?(requested_plan)
 
-      @comment = current_reader.comments.new(attributes.merge(day: @day))
+      @comment = current_reader.comments.new(attributes.merge(day: @day, parent: parent))
+      return render_create_error unless save_new_comment(parent_id)
 
-      if @comment.save
-        respond_to do |format|
-          format.turbo_stream
-          format.html do
-            message = @comment.reply? ? 'Reply posted.' : 'Reflection posted.'
-            redirect_to day_path(@day, anchor: "comment-#{@comment.id}"),
-                        flash: { b270_interaction_status: message }
-          end
-        end
-      else
-        respond_to do |format|
-          format.turbo_stream do
-            render turbo_stream: turbo_stream.replace('new_comment_form', partial: 'bible270/comments/form',
-                                                                          locals: { day: @day, comment: @comment }),
-                   status: :unprocessable_entity
-          end
-          format.html do
-            path = if @discussion_only
-                     day_path(@day, reply_to: @comment.parent_id, anchor: 'new_comment_form')
-                   else
-                     day_path(@day)
-                   end
-            redirect_to path, alert: @comment.errors.full_messages.to_sentence
-          end
-        end
-      end
+      render_create_success
     end
 
     def update
@@ -69,11 +46,13 @@ module Bible270
       head :not_found and return unless @comment
 
       @day = @comment.day
-      if @comment.update(comment_params.except(:parent_id))
+      attributes = comment_params.except(:parent_id)
+      attributes.delete(:track) if @comment.reply?
+      if @comment.update(attributes)
         respond_to do |format|
           format.turbo_stream
           format.html do
-            redirect_to day_path(@day, anchor: "comment-#{@comment.id}"),
+            redirect_to comment_day_path(anchor: "comment-#{@comment.id}"),
                         flash: { b270_interaction_status: 'Changes saved.' }
           end
         end
@@ -85,7 +64,10 @@ module Bible270
                                                       locals: { comment: @comment }),
                    status: :unprocessable_entity
           end
-          format.html { redirect_to day_path(@day), alert: @comment.errors.full_messages.to_sentence }
+          format.html do
+            redirect_to comment_day_path(edit: @comment.id, anchor: "comment-#{@comment.id}"),
+                        alert: @comment.errors.full_messages.to_sentence
+          end
         end
       end
     end
@@ -100,11 +82,66 @@ module Bible270
       @comment.destroy
       respond_to do |format|
         format.turbo_stream
-        format.html { redirect_to day_path(@day) }
+        format.html { redirect_to comment_day_path }
       end
     end
 
   private
+
+    def valid_reflection_target?(requested_plan)
+      Plan.valid_day?(@day, days: Plan::EXTENDED_DAYS) &&
+        (!params.key?(:reflection_plan) || Comment::SCHEDULE_KEYS.include?(requested_plan))
+    end
+
+    def stale_composer?(requested_plan)
+      if params.key?(:participation_id)
+        params[:participation_id].to_s != current_reader.participation&.id.to_s
+      else
+        requested_plan.nil? && b270_schedule == Mcheyne
+      end
+    end
+
+    def save_new_comment(parent_id)
+      return @comment.save if parent_id.nil? || @comment.parent
+
+      @comment.errors.add(:parent, 'must be a visible reflection on the same plan and day')
+      false
+    end
+
+    def visible_reply_parent(id, requested_plan)
+      parents = Comment.for_day(@day)
+      parents = parents.for_schedule(requested_plan) if requested_plan
+      parents.find_by(id: id)
+    end
+
+    def comment_day_path(**)
+      day_path(@day, **@comment.discussion_route_options(viewer_schedule_key: b270_schedule_key), **)
+    end
+
+    def render_create_success
+      respond_to do |format|
+        format.turbo_stream { render :create }
+        format.html do
+          message = @comment.reply? ? 'Reply posted.' : 'Reflection posted.'
+          redirect_to comment_day_path(anchor: "comment-#{@comment.id}"),
+                      flash: { b270_interaction_status: message }
+        end
+      end
+    end
+
+    def render_create_error
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace('new_comment_form', partial: 'bible270/comments/form',
+                                                                        locals: { day: @day, comment: @comment }),
+                 status: :unprocessable_entity
+        end
+        format.html do
+          redirect_to comment_day_path(reply_to: @comment.parent_id, anchor: 'new_comment_form'),
+                      alert: @comment.errors.full_messages.to_sentence
+        end
+      end
+    end
 
     def load_reflection_filters
       root_reflections = Comment.approved.where(parent_id: nil)

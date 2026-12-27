@@ -21,7 +21,12 @@ module Bible270
       return unless candidate.is_a?(Hash) && candidate['remote'].is_a?(Hash)
 
       context = link_context(reader: reader, admin: admin, destination: candidate['destination'])
-      return unless ProgressSync.fingerprint_days(candidate['remote']['plan_fingerprint'])
+      local_digest = context['plan_fingerprint']
+      remote_digest = candidate['remote']['plan_fingerprint']
+      # A +95 toggle can change the length between lookup and confirmation.
+      compatible = remote_digest == local_digest ||
+                   (ProgressSync.fingerprint_days(local_digest) && ProgressSync.fingerprint_days(remote_digest))
+      return unless compatible
       return unless context.except('plan_fingerprint').all? { |key, value| candidate[key] == value }
       return unless normalized_email(candidate['remote']['email']) == context['email']
 
@@ -49,7 +54,7 @@ module Bible270
         'participation_id' => membership.id, 'generation' => membership.progress_sync_generation,
         'destination' => destination.to_s, 'destination_url' => (entry[:url] || entry['url']).to_s.chomp('/'),
         'instance_id' => Bible270.config.progress_sync_instance_id.to_s, 'email' => email,
-        'plan_fingerprint' => ProgressSync.fingerprint(days: membership.plan_days)
+        'plan_fingerprint' => ProgressSync.fingerprint(schedule: membership.schedule, days: membership.plan_days)
       }
     end
 

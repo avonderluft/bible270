@@ -14,18 +14,16 @@ module Bible270
 
       ensure_matching_attempt!(current_reader.participation)
 
-      head :bad_request and return unless Plan.valid_day?(@day, days: b270_plan_days) &&
-                                          Plan.present_tracks(@day).include?(@track) &&
-                                          Plan.valid_part?(@day, @track, @part)
+      head :bad_request and return unless valid_reading?
 
       requested_state = params[:checked] if params.key?(:checked)
       head :bad_request and return if params.key?(:checked) && !%w[0 1].include?(requested_state)
 
       marked_read = persist_checkoff(requested_state)
       @reader_tracks = @reader.read_tracks_for(@day)
-      @readings = Plan.readings_for(@day)
+      @readings = b270_schedule.readings_for(@day)
 
-      @completers = Reader.completers_for(@day)
+      @completers = Reader.completers_for(@day, schedule: b270_schedule)
 
       respond_to do |format|
         format.turbo_stream
@@ -51,6 +49,12 @@ module Bible270
     end
 
   private
+
+    def valid_reading?
+      return false if params.key?(:reflection_plan) && params[:reflection_plan] != b270_schedule_key
+
+      Plan.valid_day?(@day, days: b270_plan_days) && b270_schedule.valid_part?(@day, @track, @part)
+    end
 
     def archived_progress
       respond_to do |format|
@@ -82,7 +86,7 @@ module Bible270
           latest_membership = current_reader.ensure_progress_writable!
           # +95 can be turned off without changing the membership ID.
           @b270_plan_days = latest_membership.plan_days
-          raise PlanRun::StaleRun unless Plan.valid_day?(@day, days: @b270_plan_days)
+          raise PlanRun::StaleRun unless valid_reading?
 
           marked_read, @completion_event_id = apply_checkoff(requested_state)
           @reader = current_reader.reload.reload_progress

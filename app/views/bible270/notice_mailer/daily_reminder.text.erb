@@ -1,5 +1,5 @@
 Day <%= @day %> is ready, <%= @reader.first_name.presence || @reader.display_name %>.
-<%= @on.strftime("%A, %B %-d, %Y") %> · <%= @app_name %>
+<%= @on.strftime("%A, %B %-d, %Y") %> · <%= @app_name %><% if @schedule_name %> · <%= @schedule_name %><% end %>
 
 <% @readings.each do |label, reference| %>
 <%= label %>: <%= reference %>

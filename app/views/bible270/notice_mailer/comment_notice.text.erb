@@ -1,11 +1,12 @@
 <%= @introduction %>
+<%= @comment.origin_plan_label %> · Day <%= @comment.day %><% if (references = @comment.origin_references).present? %> · <%= references.join(' · ') %><% end %>
 
 <%= b270_comment_text(@comment) %>
 
 <% if @day_url %>
 Read it and reply: <%= @day_url %>
 <% else %>
-You can find it on day <%= @comment.day %> of <%= @app_name %>.
+You can find it on day <%= @comment.day %> of <%= @comment.origin_plan_label %>.
 <% end %>
 --
 <%= @reason %>

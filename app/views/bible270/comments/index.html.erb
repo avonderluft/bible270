@@ -42,8 +42,16 @@
         <% is_new = @new_thread_ids.include?(thread.id) %>
         <div class="b270-thread <%= "b270-thread-new" if is_new %>" id="thread-<%= thread.id %>">
           <p class="b270-threadday">
-            <%= link_to "Day #{thread.day}", day_path(thread.day) %>
-            · <%= b270_day_reading_links(thread.day) %>
+            <% origin = thread.discussion_route_options(viewer_schedule_key: b270_schedule_key) %>
+            <%= thread.origin_plan_label %> · <%= link_to "Day #{thread.day}", day_path(thread.day, **origin) %>
+            <% if thread.original_passages_unavailable? %>
+              · Original passages not recorded
+            <% else %>
+              <% thread.origin_readings.each do |track, references| %>
+                <% links = safe_join(references.map { |ref| b270_passage_link(ref, class: 'b270-reflink') }, ' · ') %>
+                · <%= thread.track == track ? tag.strong(links) : links %>
+              <% end %>
+            <% end %>
             <% if is_new %><span class="b270-new-reflection">New since your last visit</span><% end %>
           </p>
           <%= render partial: "bible270/comments/comment", locals: { comment: thread, reply: false } %>

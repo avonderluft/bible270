@@ -200,6 +200,32 @@ if RAILS_LOADED
       assert html.at_css('a[href$="/day/271"]')
     end
 
+    def test_mcheyne_reminder_follows_the_restarted_readers_personal_day
+      day = 271
+      reader = create_reader(day: nil)
+      Bible270.config.allow_reader_start_date = false
+      Bible270::Setting.set_run_start_date!(@on - 6)
+      Bible270.stub(:today, @on - (day - 1)) do
+        reader.restart_personal_plan!('mcheyne', expected_participation_id: reader.participation.id)
+      end
+
+      assert_equal 1, Bible270::DailyReminders.deliver(at: @at)
+      mail = ActionMailer::Base.deliveries.last
+      assert_equal [reader.email], mail.to
+      assert_match(%r{day 271}i, mail.subject)
+      readings = Bible270::Mcheyne.readings_for(day)
+      lines = ["Morning: #{readings.fetch('family')}", "Evening: #{readings.fetch('secret')}"]
+      mount = Bible270.config.mount_at.chomp('/')
+      day_url = "https://example.org#{mount}/day/#{day}"
+      text = mail.text_part.body.decoded
+      html = Nokogiri::HTML(mail.html_part.body.decoded)
+      assert_equal lines, text.lines.map(&:strip).grep(%r{\A(?:Morning|Evening):})
+      assert_equal lines, html.css('li').map(&:text)
+      assert_includes text, 'M’Cheyne'
+      assert_includes text, "Open day #{day}: #{day_url}"
+      assert_equal "Open day #{day}", html.at_css("a[href='#{day_url}']")&.text
+    end
+
     def test_reminds_for_partial_day_365_skips_complete_day_365_and_stops_after_the_end
       day = Bible270::Plan::EXTENDED_DAYS
       partial = create_reader(day: day)

@@ -35,12 +35,13 @@ if RAILS_LOADED
         assert_select "input[name='expected_participation_id'][type='hidden'][value='#{@old_attempt.id}']"
         assert_select '.b270-restart-plan .b270-select-wrap:not(.b270-select-wrap--full) > select[name="plan_length"][required][aria-describedby="b270-restart-descriptions"]' do |selects|
           values = selects.first.css('option').map { |option| option['value'] }
-          assert_equal ['', '270', '365'], values
+          assert_equal ['', '270', '365', 'mcheyne'], values
           assert_select 'option[selected]:not([value=""])', count: 0
         end
         assert_select '.b270-restart-plan #b270-restart-descriptions' do
           assert_select 'p', text: 'Bible 270: Read the entire Bible in 9 months.'
           assert_select 'p', text: 'Plus95: Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year.'
+          assert_select 'p', text: 'M’Cheyne: Read the Old Testament once and the New Testament and Psalms twice, in 1 year.'
         end
         assert_select 'input[name="confirm_restart"][type="checkbox"][value="1"][required]:not([checked]) + span', text: 'Yes I want to restart my plan now'
       end
@@ -107,6 +108,45 @@ if RAILS_LOADED
       assert_restart_rejected(old_form, alert: %r{plan changed})
       assert_equal current_attempt.id, @reader.reload.participation.id
       assert @reader.day_complete?(1)
+    end
+
+    def test_mcheyne_starts_today_and_plus95_cannot_change_its_readings
+      @run.update!(plus95_enabled: true)
+      @reader.mark_day_complete!(271)
+      sign_in
+      post restart_path, params: restart_params('mcheyne')
+
+      current_attempt = assert_restarted(365)
+      assert_equal 'mcheyne', current_attempt.schedule_key
+      assert_equal 1, @reader.today_day
+      assert_equal 'bible270', @old_attempt.reload.schedule_key
+      assert_equal 365, @old_attempt.plan_days
+      assert_equal [271], @old_attempt.checkoffs.distinct.pluck(:day)
+      assert_raises(Bible270::Participation::InvalidPlanLength) do
+        @reader.update_plus95_override!('0', expected_participation_id: current_attempt.id)
+      end
+      assert_raises(ActiveRecord::RecordInvalid) { current_attempt.update!(schedule_key: 'bible270') }
+
+      Bible270::PlanRun.update_plus95!(enabled: false, expected_run_id: @run.id)
+      assert_equal 365, @old_attempt.reload.plan_days
+      assert_equal 365, current_attempt.reload.plan_days
+      post restart_path, params: restart_params('270').merge(expected_participation_id: current_attempt.id)
+      assert_equal 'bible270', assert_restarted(270).schedule_key
+      assert_equal 'mcheyne', current_attempt.reload.schedule_key
+      assert current_attempt.alumni?
+    end
+
+    def test_missing_schedule_column_hides_mcheyne_and_rejects_direct_submissions
+      without_participation_columns('schedule_key') do
+        sign_in
+        get profile_path
+        assert_response :success
+        assert_select restart_form do
+          assert_select 'option[value="270"]'
+          assert_select 'option[value="mcheyne"]', count: 0
+        end
+        assert_restart_rejected(restart_params('mcheyne'), alert: %r{database})
+      end
     end
 
     def test_old_checkoff_forms_cannot_write_to_either_attempt
@@ -189,7 +229,7 @@ if RAILS_LOADED
       end
     end
 
-    def test_missing_plus95_column_only_offers_bible270
+    def test_missing_plus95_column_still_allows_bible270_if_the_run_is_270_days
       without_participation_columns('plus95_override') do
         sign_in
         get profile_path
@@ -198,6 +238,7 @@ if RAILS_LOADED
           assert_select 'option[value="270"]'
           assert_select 'option[value="365"]', count: 0
           assert_select '#b270-restart-descriptions p', count: 1, text: %r{Bible 270:}
+          assert_select 'option[value="mcheyne"]'
         end
         assert_restart_rejected(restart_params('365'))
         post restart_path, params: restart_params('270')
@@ -205,13 +246,16 @@ if RAILS_LOADED
       end
     end
 
-    def test_missing_plus95_column_blocks_restart_when_run_defaults_to_365_days
+    def test_missing_plus95_column_only_allows_mcheyne_when_run_defaults_to_365_days
       @run.update!(plus95_enabled: true)
       without_participation_columns('plus95_override') do
         sign_in
         get profile_path
         assert_response :success
-        assert_select restart_form, count: 0
+        assert_select restart_form do
+          assert_select 'option[value="mcheyne"]'
+          assert_select 'option[value="270"], option[value="365"]', count: 0
+        end
         assert_restart_rejected(restart_params('270'), alert: %r{database})
         assert_restart_rejected(restart_params('365'), alert: %r{database})
         assert @old_attempt.reload.active?

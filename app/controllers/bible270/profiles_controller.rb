@@ -67,15 +67,25 @@ module Bible270
     end
 
     def update_plus95
-      days = current_reader.update_plus95_override!(params[:plus95_override], expected_participation_id: params[:participation_id])
-      redirect_to profile_path, status: :see_other, notice: "Your plan is now #{days} days."
+      membership = current_reader.update_plan_length!(
+        params[:plus95_override], expected_participation_id: params[:participation_id], confirmed: params[:confirm_restart] == '1'
+      )
+      notice = if membership.id.to_s == params[:participation_id].to_s
+                 "Your plan is now #{membership.plan_days} days."
+               else
+                 'Your new plan starts today on Day 1.'
+               end
+      redirect_to profile_path, status: :see_other, notice: notice
+    rescue Participation::PlanChangeConfirmationRequired
+      flash[:b270_plan_change] = { 'choice' => params[:plus95_override], 'participation_id' => params[:participation_id] }
+      redirect_to profile_path(anchor: 'b270-profile-plus95'), status: :see_other
     rescue Participation::InvalidPlanLength
       redirect_to profile_path, status: :see_other, alert: 'Choose a plan length from the list.'
     rescue Participation::ArchivedProgress
       redirect_to profile_path, status: :see_other, alert: 'Only active readers can change their plan length.'
     rescue PlanRun::StaleRun
       redirect_to profile_path, status: :see_other, alert: 'Your run changed. Review your plan length and try again.'
-    rescue PlanRun::Plus95Unavailable
+    rescue PlanRun::Plus95Unavailable, Participation::PersonalRestartUnavailable
       redirect_to profile_path, status: :see_other, alert: 'Plan length settings are unavailable until the database is updated.'
     end
 

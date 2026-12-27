@@ -513,6 +513,25 @@ if RAILS_LOADED
       assert_includes @reconciler.check_personal_attempts, 'column bible270_participations.personal_restart'
     end
 
+    def test_schedule_and_reflection_origin_migrations_require_their_columns_and_defaults
+      create_attempt_schema
+      @connection.create_table(:bible270_comments) { |table| table.text :body }
+      participation_table = :bible270_participations
+      assert_includes @reconciler.check_participation_schedule, 'column bible270_participations.schedule_key'
+      assert_includes @reconciler.check_comment_origin, 'column bible270_comments.passage_reference_snapshot'
+
+      @connection.add_column participation_table, :schedule_key, :string, default: 'mcheyne', null: false
+      @connection.add_column :bible270_comments, :schedule_key, :string, default: 'bible270', null: false
+      @connection.add_column :bible270_comments, :passage_reference_snapshot, :string
+      refute_empty @reconciler.check_participation_schedule
+      refute_empty @reconciler.check_comment_origin
+
+      @connection.change_column_default participation_table, :schedule_key, 'bible270'
+      @connection.change_column :bible270_comments, :passage_reference_snapshot, :text
+      assert_empty @reconciler.check_participation_schedule
+      assert_empty @reconciler.check_comment_origin
+    end
+
     def test_personal_attempts_require_both_column_definitions
       assert_equal ['table bible270_participations'], @reconciler.check_personal_attempts
       create_attempt_schema

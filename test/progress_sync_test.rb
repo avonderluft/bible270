@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'support/progress_sync_test_case'
+require 'bible270/mcheyne'
 
 class ProgressSyncTest < Bible270ProgressSyncTestCase
   def test_schema_and_fingerprint_are_available_and_schedule_sensitive
@@ -20,7 +21,7 @@ class ProgressSyncTest < Bible270ProgressSyncTestCase
     plan = Bible270::Plan
     assert_equal legacy, Sync.fingerprint
     extended = Sync.fingerprint(days: plan::EXTENDED_DAYS)
-    refute_equal legacy, extended
+    assert_equal '2ca0c31ac9d440fe99d987bfd19942e794394dd40ddfef661dc8a48f5aeb9bbe', extended
 
     parts = plan.method(:parts_for)
     plan.stub(:parts_for, ->(day, track) { day == 365 && track == 'ep' ? ['Different passage'] : parts.call(day, track) }) do
@@ -30,6 +31,20 @@ class ProgressSyncTest < Bible270ProgressSyncTestCase
     toggle_plus95(true)
     assert_equal extended, Sync.fingerprint
     assert_equal legacy, Sync.fingerprint(days: plan::DAYS)
+  end
+
+  def test_mcheyne_fingerprint_only_matches_its_exact_schedule
+    schedule = Bible270::Mcheyne
+    digest = Sync.fingerprint(schedule: schedule)
+    assert_equal schedule::DAYS, Sync.fingerprint_days(digest, schedule: schedule)
+    assert_nil Sync.fingerprint_days(digest)
+    assert_nil Sync.fingerprint_days(Sync.fingerprint(days: schedule::DAYS), schedule: schedule)
+    assert_nil Sync.fingerprint_days(Sync.fingerprint(schedule: schedule, days: 270), schedule: schedule)
+
+    parts = schedule.method(:parts_for)
+    schedule.stub(:parts_for, ->(day, track) { day == 365 && track == 'secret' ? ['Different passage'] : parts.call(day, track) }) do
+      assert_nil Sync.fingerprint_days(digest, schedule: schedule)
+    end
   end
 
   def test_suppression_is_nested_thread_local_and_restored_on_error

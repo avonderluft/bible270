@@ -149,25 +149,26 @@
 
 <% unless current_reader.alumni? %>
   <% membership = current_reader.participation %>
-  <% if membership.plus95_override_available? %>
+  <% if membership.mcheyne? || membership.plus95_override_available? %>
     <div class="b270-panel" id="b270-profile-plus95">
-      <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days</h2>
+      <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{Bible270::Mcheyne::NAME})" if membership.mcheyne? %></h2>
       <p class="b270-hint">Run default: <%= membership.plan_run.plan_days %> days. +95 rereads the New Testament, Psalms, and Proverbs.</p>
       <%= render 'bible270/shared/plus95_form', membership: membership, url: profile_plus95_path %>
     </div>
   <% end %>
-  <% restart_lengths = membership.personal_restart_lengths %>
-  <% if restart_lengths.any? %>
+  <% restart_choices = membership.personal_restart_choices %>
+  <% if restart_choices.any? %>
     <div class="b270-panel" id="b270-profile-restart">
       <h2 class="b270-subhead">Restart your plan</h2>
       <p class="b270-hint">Restart today on Day 1 without leaving your group.  Previous progress is kept as history, and all reflections remain.</p>
       <%= form_with url: profile_restart_path, method: :post, class: "b270-emailform b270-emailform--restart" do %>
         <%= hidden_field_tag :expected_participation_id, membership.id %>
         <% plans = {
-          Bible270::Plan::DAYS => ["Bible 270", "Read the entire Bible in 9 months."],
-          Bible270::Plan::EXTENDED_DAYS => ["Plus95", "Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year."]
+          '270' => ["Bible 270", Bible270::Plan::DAYS, "Read the entire Bible in 9 months."],
+          '365' => ["Plus95", Bible270::Plan::EXTENDED_DAYS, "Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year."],
+          Bible270::Mcheyne::KEY => [Bible270::Mcheyne::NAME, Bible270::Mcheyne::DAYS, "Read the Old Testament once and the New Testament and Psalms twice, in 1 year."]
         } %>
-        <% choices = restart_lengths.map { |days| ["#{plans.fetch(days).first} (#{days} days)", days] } %>
+        <% choices = restart_choices.map { |key| name, days = plans.fetch(key); ["#{name} (#{days} days)", key] } %>
         <div class="b270-restart-plan">
           <label class="b270-field">
             <span>New plan</span>
@@ -177,8 +178,8 @@
             </span>
           </label>
           <div class="b270-hint b270-restart-descriptions" id="b270-restart-descriptions">
-            <% restart_lengths.each do |days| %>
-              <% name, description = plans.fetch(days) %>
+            <% restart_choices.each do |key| %>
+              <% name, _, description = plans.fetch(key) %>
               <p><strong><%= name %>:</strong> <%= description %></p>
             <% end %>
           </div>

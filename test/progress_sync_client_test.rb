@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'bible270/mcheyne'
 require 'bible270/progress_sync/client'
 
 class ProgressSyncClientTest < Minitest::Test
@@ -105,6 +106,14 @@ class ProgressSyncClientTest < Minitest::Test
                      'plan_fingerprint' => extended_digest, 'readings' => readings }, JSON.parse(http.request_sent.body))
     end
     assert_equal @digest, @link.plan_fingerprint
+  end
+
+  def test_mcheyne_completion_after_day_270_keeps_the_pinned_fingerprint
+    @link.plan_fingerprint = Sync.fingerprint(schedule: Bible270::Mcheyne)
+    with_response({ 'added' => 1, 'existing' => 0 }) do |http, _|
+      client.complete(@link, [[365, 'secret', 1]])
+      assert_equal @link.plan_fingerprint, JSON.parse(http.request_sent.body).fetch('plan_fingerprint')
+    end
   end
 
   def test_malformed_completions_still_allow_the_peer_to_reject_the_batch

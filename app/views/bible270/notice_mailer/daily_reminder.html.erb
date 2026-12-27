@@ -6,7 +6,7 @@
         Day <%= @day %> is ready, <%= @reader.first_name.presence || @reader.display_name %>
       </h1>
       <p style="margin:0 0 18px;font-size:14px;color:#6d6558">
-        <%= @on.strftime("%A, %B %-d, %Y") %> · <%= @app_name %>
+        <%= @on.strftime("%A, %B %-d, %Y") %> · <%= @app_name %><% if @schedule_name %> · <%= @schedule_name %><% end %>
       </p>
 
       <ul style="margin:0;padding-left:22px;font-size:15px;line-height:1.7">

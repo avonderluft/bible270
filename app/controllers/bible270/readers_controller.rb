@@ -40,6 +40,7 @@ module Bible270
         return redirect_to sign_in_path(origin: print_progress_path), alert: 'Please sign in to print your reading checklist.'
       end
 
+      @schedule = @reader.schedule
       @plan_days = @reader.plan_days
       @plan_start = @reader.effective_start_date
       @checked_parts = @reader.checkoffs.where(day: 1..@plan_days).pluck(:day, :track, :part).to_set
@@ -68,7 +69,9 @@ module Bible270
       lengths = finished.to_h { |reader| [reader.participation.id, reader.plan_days] }
       completions = completion_details(lengths)
       candidates = remaining.filter_map do |reader|
-        reader.participation.id if reader.plan_days > Plan::DAYS && @days_completed[reader.id].to_i >= Plan::DAYS
+        if !reader.mcheyne? && reader.plan_days > Plan::DAYS && @days_completed[reader.id].to_i >= Plan::DAYS
+          reader.participation.id
+        end
       end
       return completions if candidates.empty?
 

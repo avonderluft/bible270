@@ -15,6 +15,7 @@
 
 <% if comments.any? %>
   <% comments.each do |comment| %>
+    <% origin = comment.discussion_route_options(viewer_schedule_key: b270_schedule_key) %>
     <div class="b270-comment <%= 'b270-reply' if reply %>" id="comment-<%= comment.id %>">
       <% if reply %><%= b270_avatar(comment.reader, size: 36) %><% end %>
       <div style="flex:1">
@@ -22,11 +23,12 @@
           <% if reply %>
             <strong><%= link_to comment.reader.display_name, reader_path(comment.reader) %></strong> ·
           <% end %>
-          <%= link_to "Day #{comment.day}", day_path(comment.day) %>
+          <%= link_to "Day #{comment.day}", day_path(comment.day, **origin) %>
+          · <%= comment.origin_plan_label %>
           · <%= b270_date(comment.created_at) %>
           <% if moderate && comment.hidden? %><span class="b270-badge">Hidden</span><% end %>
           <% if editable && !comment.hidden? && b270_can_edit?(comment) %>
-            <%= link_to "edit", day_path(comment.day, edit: comment.id, anchor: "comment-#{comment.id}"),
+            <%= link_to "edit", day_path(comment.day, **origin, edit: comment.id, anchor: "comment-#{comment.id}"),
                   class: "b270-cedit" %>
           <% end %>
         </div>
@@ -37,7 +39,7 @@
           <div class="b270-cactions">
             <%= render "bible270/likes/likes", comment: comment %>
             <% if !comment.reply? && signed_in? && comment.reader_id != current_reader.id %>
-              <%= link_to "Reply", day_path(comment.day, reply_to: comment.id, anchor: "new_comment_form"),
+              <%= link_to "Reply", day_path(comment.day, **origin, reply_to: comment.id, anchor: "new_comment_form"),
                     class: "b270-linkbtn" %>
             <% end %>
           </div>

@@ -6,7 +6,8 @@
         <%= @heading %>
       </h1>
       <p style="margin:0 0 18px;font-size:14px;color:#6d6558">
-        Day <%= @comment.day %> · <%= @app_name %>
+        <%= @comment.origin_plan_label %> · Day <%= @comment.day %>
+        <% if (references = @comment.origin_references).present? %>· <%= references.join(' · ') %><% end %>
       </p>
 
       <blockquote style="margin:0;padding:14px 16px;background:#ece6da;border-left:3px solid #a5812c;border-radius:8px;font-size:15px;line-height:1.55">

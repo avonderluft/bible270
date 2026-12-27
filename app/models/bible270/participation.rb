@@ -7,7 +7,11 @@ module Bible270
     class ArchivedProgress < StandardError; end
     class InvalidPlanLength < ArgumentError; end
     class PersonalRestartUnavailable < StandardError; end
+    class PlanChangeConfirmationRequired < StandardError; end
 
+    DEFAULT_SCHEDULE_KEY = 'bible270'
+    SCHEDULE_KEYS = [DEFAULT_SCHEDULE_KEY, Mcheyne::KEY].freeze
+    RESTART_CHOICES = ['270', '365', Mcheyne::KEY].freeze
     PLUS95_CHOICES = { 'default' => nil, '0' => false, '1' => true }.freeze
 
     belongs_to :reader, class_name: 'Bible270::Reader', inverse_of: :participations
@@ -19,6 +23,8 @@ module Bible270
     validates :reader_id, uniqueness: { scope: %i[plan_run_id attempt] }, if: :personal_restart_available?
     validates :reader_id, uniqueness: { scope: :plan_run_id }, unless: :personal_restart_available?
     validates :joined_at, presence: true
+    validates :schedule_key, inclusion: { in: SCHEDULE_KEYS }, if: -> { has_attribute?(:schedule_key) }
+    validate :schedule_is_immutable, on: :update
 
     scope :active, -> { joins(:plan_run).where(active: true, bible270_plan_runs: { current: true }) }
     # Prefer the latest non-reverted membership, so undoing a restart restores
@@ -48,22 +54,44 @@ module Bible270
                   else
                     none
                   end
-      return inherited unless column_names.include?('plus95_override')
-
-      where(plus95_override: true).or(inherited.where(plus95_override: nil))
+      extended = column_names.include?('plus95_override') ? where(plus95_override: true).or(inherited.where(plus95_override: nil)) : inherited
+      extended.for_schedule(Plan)
     end
 
-    def plus95_override_available? = has_attribute?(:plus95_override)
+    def self.for_schedule(schedule)
+      if column_names.include?('schedule_key')
+        where(schedule_key: schedule == Mcheyne ? Mcheyne::KEY : DEFAULT_SCHEDULE_KEY)
+      else
+        schedule == Plan ? all : none
+      end
+    end
+
+    def self.schedule_for(key) = key == Mcheyne::KEY ? Mcheyne : Plan
+
+    def schedule_key = (self[:schedule_key] if has_attribute?(:schedule_key)) || DEFAULT_SCHEDULE_KEY
+    def schedule = self.class.schedule_for(schedule_key)
+    def mcheyne? = schedule_key == Mcheyne::KEY
+    def plus95_override_available? = !mcheyne? && has_attribute?(:plus95_override)
 
     def personal_restart_available? = has_attribute?(:attempt) && has_attribute?(:personal_restart)
 
     def personal_restart? = personal_restart_available? && self[:personal_restart]
 
-    def personal_restart_lengths
-      return [] unless personal_restart_available?
-      return [Plan::DAYS, Plan::EXTENDED_DAYS] if plus95_override_available?
+    def mcheyne_restart_available?
+      personal_restart_available? && has_attribute?(:schedule_key) && Comment.origin_columns?
+    end
 
-      plan_run.plus95_enabled? ? [] : [Plan::DAYS]
+    def personal_restart_choices
+      return [] unless personal_restart_available?
+
+      choices = []
+      if has_attribute?(:plus95_override)
+        choices.push('270', '365')
+      elsif !plan_run.plus95_enabled?
+        choices << '270'
+      end
+      choices << Mcheyne::KEY if mcheyne_restart_available?
+      choices
     end
 
     def personal_start_date
@@ -71,6 +99,8 @@ module Bible270
     end
 
     def plan_days
+      return Mcheyne::DAYS if mcheyne?
+
       override = self[:plus95_override] if plus95_override_available?
       return plan_run.plan_days if override.nil?
 
@@ -89,7 +119,7 @@ module Bible270
         next unless date
 
         runs = (readers[membership.reader_id] ||= Hash.new { |lengths, days| lengths[days] = [] })
-        runs[membership.plan_days] << date
+        runs[membership.mcheyne? ? Mcheyne::NAME : membership.plan_days] << date
       end
     end
 
@@ -118,6 +148,11 @@ module Bible270
       self.progress_sync_generation += 1
     end
     private :invalidate_progress_sync_generation
+
+    def schedule_is_immutable
+      errors.add(:schedule_key, 'cannot change after the plan starts') if has_attribute?(:schedule_key) && will_save_change_to_schedule_key?
+    end
+    private :schedule_is_immutable
 
     def ensure_writable!
       unless active? && plan_run.current?

@@ -37,21 +37,26 @@ module Bible270
     # Recompute from the actual schedule, not the gem version or a long-lived
     # digest cache. Include empty readings and the positional checkoff semantics.
     # Unbound lookups default to the current run's length. Membership-bound
-    # operations supply the member's effective length instead.
-    def fingerprint(days: current_plan_days)
-      schedule = (1..days).map do |day|
-        tracks = Plan.tracks_for(day).keys.sort
-        [day, tracks.map { |track| [track, Plan.parts_for(day, track).each_with_index.map { |text, part| [part, text] }] }]
+    # operations supply the member's schedule and effective length instead.
+    def fingerprint(schedule: Plan, days: schedule == Plan ? current_plan_days : schedule::DAYS)
+      key = schedule == Plan ? 'bible270' : schedule::KEY
+      readings = (1..days).map do |day|
+        tracks = schedule.tracks_for(day).keys.sort
+        [day, tracks.map { |track| [track, schedule.parts_for(day, track).each_with_index.map { |text, part| [part, text] }] }]
       end
-      Digest::SHA256.hexdigest(JSON.generate(['bible270:completion:day-one-based:part-zero-based:v1', schedule]))
+      Digest::SHA256.hexdigest(JSON.generate(["#{key}:completion:day-one-based:part-zero-based:v1", readings]))
     end
 
-    # A fingerprint describes the positions on the wire, not a reader's current length.
-    def fingerprint_days(digest)
-      return Plan::DAYS if digest == fingerprint(days: Plan::DAYS)
-      return Plan::EXTENDED_DAYS if digest == fingerprint(days: Plan::EXTENDED_DAYS)
+    # Only Bible270 can accept multiple lengths of the same schedule.
+    def fingerprint_days(digest, schedule: Plan)
+      return schedule::DAYS if digest == fingerprint(schedule: schedule, days: schedule::DAYS)
+      return Plan::EXTENDED_DAYS if schedule == Plan && digest == fingerprint(days: Plan::EXTENDED_DAYS)
 
       nil
+    end
+
+    def valid_reading?(day, track, part, schedule:, days:)
+      day.is_a?(Integer) && day.between?(1, days) && schedule.tracks_for(day).key?(track) && schedule.valid_part?(day, track, part)
     end
 
     def current_plan_days
@@ -83,8 +88,7 @@ module Bible270
 
       captured = []
       with_source_lock(participation) do |membership, run|
-        days = membership.plan_days
-        triples = normalize_readings(readings, days: days)
+        triples = normalize_readings(readings, schedule: membership.schedule, days: membership.plan_days)
         next if triples.empty?
 
         links.order(:id).lock.each do |link|
@@ -129,7 +133,7 @@ module Bible270
       with_source_lock(membership) do |current, run|
         validate_membership!(current, run: run)
         digest = remote['plan_fingerprint']
-        unless fingerprint_days(digest)
+        unless fingerprint_days(digest, schedule: current.schedule)
           raise Conflict, 'Destination uses a different reading plan; look up the destination again'
         end
         raise ConfigurationError, 'Destination URL changed; look up the destination again' unless configured_destination!(destination) == destination_settings
@@ -167,7 +171,7 @@ module Bible270
           validate_link!(link, membership: membership, run: run)
           days = membership.plan_days
           rows = membership.checkoffs.where(day: 1..days).order(:day, :track, :part).pluck(:day, :track, :part)
-          triples = normalize_readings(rows, days: days)
+          triples = normalize_readings(rows, schedule: membership.schedule, days: days)
           result = enqueue!(link, triples) if triples.any?
         rescue ConfigurationError, Conflict, Unauthorized => e
           pause!(link, e.message)
@@ -280,14 +284,14 @@ module Bible270
     end
     private_class_method :remote_integer!
 
-    def normalize_readings(readings, days:)
+    def normalize_readings(readings, schedule:, days:)
       Array(readings).map do |triple|
         unless triple.is_a?(Array) && triple.length == 3
           raise Conflict, 'Readings must be [day, track, part] triples'
         end
 
         day, track, part = triple
-        unless Plan.valid_day?(day, days: days) && Plan.tracks_for(day).key?(track) && Plan.valid_part?(day, track, part)
+        unless valid_reading?(day, track, part, schedule: schedule, days: days)
           raise Conflict, 'A completion does not belong to the current reading plan'
         end
 
@@ -330,7 +334,9 @@ module Bible270
         raise ConfigurationError, 'Destination URL changed; explicitly relink'
       end
 
-      raise Conflict, 'Reading plan changed; explicitly relink' unless fingerprint_days(link.plan_fingerprint)
+      unless fingerprint_days(link.plan_fingerprint, schedule: membership.schedule)
+        raise Conflict, 'Reading plan changed; explicitly relink'
+      end
 
       true
     end
@@ -375,8 +381,10 @@ module Bible270
       with_source_lock(link.participation) do |membership, run|
         link.reload.lock!
         validate_link!(link, membership: membership, run: run)
-        # A length toggle does not undo check-offs already captured for delivery.
-        normalize_readings(delivery.readings, days: Plan::EXTENDED_DAYS)
+        # A +95 toggle does not undo check-offs already captured for delivery.
+        schedule = membership.schedule
+        days = schedule == Plan ? Plan::EXTENDED_DAYS : schedule::DAYS
+        normalize_readings(delivery.readings, schedule: schedule, days: days)
         unless ProgressSyncDelivery.where(id: delivery.id, claim_token: delivery.claim_token, delivered_at: nil)
             .where('locked_until > ?', Time.current).exists?
           raise Unavailable, 'Delivery lease expired before sending'

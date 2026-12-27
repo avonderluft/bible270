@@ -30,7 +30,7 @@ module Bible270
 
     helper_method :current_reader, :signed_in?, :b270_config, :enrollment_closed?,
                   :b270_admin?, :b270_site_admin?, :b270_reader_view?, :b270_admin_view?,
-                  :b270_plan_days, :b270_current_run_days
+                  :b270_plan_days, :b270_current_run_days, :b270_schedule, :b270_schedule_key
 
   private
 
@@ -114,6 +114,9 @@ module Bible270
                             b270_current_run_days
                           end
     end
+
+    def b270_schedule = current_reader&.schedule || Plan
+    def b270_schedule_key = current_reader&.schedule_key || Participation::DEFAULT_SCHEDULE_KEY
 
     def b270_current_run_days
       @b270_current_run_days ||= PlanRun.find_by(current: true)&.plan_days || Plan::DAYS

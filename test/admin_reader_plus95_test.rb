@@ -10,10 +10,11 @@ if RAILS_LOADED
       assert_select "form[action='#{plus95_path}']" do
         assert_select 'input[name="_method"][value="patch"]'
         assert_select "input[type='hidden'][name='participation_id'][value='#{@reader.participation.id}']"
-        assert_select 'select[name="plus95_override"] option', count: 3
+        assert_select 'select[name="plus95_override"] option', count: 4
         assert_select 'option[value="default"][selected]', text: 'Run default'
         assert_select 'option[value="0"]', text: '270 days'
         assert_select 'option[value="1"]', text: '365 days (+95)'
+        assert_select 'option[value="mcheyne"]', text: 'M’Cheyne (365 days)'
       end
       assert_select '#b270-reader-plus95 h2', text: 'Plan length: 270 days'
 
@@ -41,6 +42,21 @@ if RAILS_LOADED
       follow_redirect!
       assert_select '#b270-reader-plus95 h2', text: 'Plan length: 365 days'
       assert_select '#b270-reader-plus95 option[selected]', text: 'Run default'
+    end
+
+    def test_admin_can_switch_a_reader_to_mcheyne_after_confirmation
+      original = @reader.participation
+      request = plus95_params('mcheyne')
+      assert_no_difference('Bible270::Participation.count') { patch plus95_path, params: request }
+      assert_redirected_to "#{reader_path(@reader)}#b270-reader-plus95"
+      follow_redirect!
+      assert_select '#b270-reader-plus95 input[name="confirm_restart"][value="1"]'
+      assert_difference('Bible270::Participation.count', 1) { patch plus95_path, params: request.merge(confirm_restart: '1') }
+      follow_redirect!
+      assert_select '#b270-reader-plus95 option[value="mcheyne"][selected]'
+      assert @reader.reload.mcheyne?
+      refute @site_admin.reload.mcheyne?
+      refute original.reload.active?
     end
 
     def test_overrides_scope_progress_to_each_reader_without_erasing_checkoffs

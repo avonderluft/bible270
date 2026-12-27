@@ -1,11 +1,17 @@
-<% content_for :title, "Day #{@day} — #{Bible270.config.app_name}" %>
+<% title_plan = @discussion_only ? @reflection_plan_label : (Bible270::Mcheyne::NAME if @schedule == Bible270::Mcheyne) %>
+<% content_for :title, ["Day #{@day}", title_plan, Bible270.config.app_name].compact.join(' — ') %>
 
 <div class="b270-day-page">
   <% if @discussion_only %>
-    <h1>Day <%= @day %> reflections</h1>
+    <% if @reflection_schedule_key == @schedule_key %>
+      <p class="b270-eyebrow"><%= @reflection_plan_label %></p>
+      <h1>Day <%= @day %> reflections</h1>
+    <% else %>
+      <h1><%= @reflection_plan_label %> · Day <%= @day %> reflections</h1>
+    <% end %>
     <p class="b270-hint">This day is outside the reading plan you’re viewing, but its reflections are still available.</p>
   <% else %>
-    <%= render "bible270/days/day_progress", day: @day, reader: current_reader,
+    <%= render "bible270/days/day_progress", day: @day, reader: current_reader, schedule: @schedule,
           just_completed: @day_just_completed, completion_event_id: @completion_event_id %>
   <% end %>
 
@@ -13,9 +19,9 @@
 
   <% unless @discussion_only %>
     <div id="readings" class="b270-readings">
-      <% tracks = Bible270::Plan.tracks_for(@day).keys %>
+      <% tracks = @schedule.tracks_for(@day).keys %>
       <%= render partial: "bible270/days/reading", collection: tracks,
-                 as: :track, locals: { day: @day, readings: @readings, reader_tracks: @reader_tracks } %>
+                 as: :track, locals: { day: @day, readings: @readings, reader_tracks: @reader_tracks, schedule: @schedule } %>
     </div>
   <% end %>
 

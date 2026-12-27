@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'bible270/mcheyne'
 require 'bible270/progress_sync/client'
 
 if RAILS_LOADED
@@ -233,6 +234,46 @@ if RAILS_LOADED
       assert_equal 0, Bible270::Checkoff.count
     end
 
+    def test_mcheyne_fingerprint_is_rejected_by_bible270_and_plus95
+      configure_destination
+      digest = Sync.fingerprint(schedule: Bible270::Mcheyne)
+      [false, true].each do |plus95|
+        @membership.update!(plus95_override: plus95)
+        signed_post('lookup', lookup_payload.merge(plan_fingerprint: digest))
+        assert_response :conflict
+
+        # Even a triple valid on the target must not bypass the schedule check.
+        readings = plus95 ? [[365, 'pp', 0]] : [[1, 'nt', 0]]
+        signed_post('complete', @binding.merge(plan_fingerprint: digest, readings: readings))
+        assert_response :conflict
+        assert_raises(Sync::Conflict) { create_link(@reader, remote_identity.merge('plan_fingerprint' => digest)) }
+      end
+      assert_empty @membership.checkoffs
+      assert_empty Bible270::ProgressSyncLink.all
+    end
+
+    def test_mcheyne_rejects_both_legacy_fingerprints_and_invalid_readings
+      configure_destination
+      membership = @reader.restart_personal_plan!('mcheyne', expected_participation_id: @membership.id)
+      binding = @binding.merge(participation_id: membership.id, generation: membership.progress_sync_generation)
+      reading = [365, 'secret', 1]
+      [@fingerprint, extended_fingerprint].each do |digest|
+        signed_post('lookup', lookup_payload.merge(plan_fingerprint: digest))
+        assert_response :conflict
+        signed_post('complete', binding.merge(plan_fingerprint: digest, readings: [reading]))
+        assert_response :conflict
+        assert_raises(Sync::Conflict) { create_link(@reader, remote_identity.merge('plan_fingerprint' => digest)) }
+      end
+
+      digest = Sync.fingerprint(schedule: Bible270::Mcheyne)
+      [[366, 'secret', 0], [365, 'pp', 0], [365, 'secret', 2]].each do |invalid|
+        signed_post('complete', binding.merge(plan_fingerprint: digest, readings: [reading, invalid]))
+        assert_response :conflict
+      end
+      assert_empty membership.checkoffs
+      assert_empty Bible270::ProgressSyncLink.all
+    end
+
     def test_base_fingerprint_rejects_extension_readings_even_on_an_extended_target
       toggle_plus95(true)
       signed_post('complete', @binding.merge(readings: [[1, 'nt', 0], [271, 'ga', 0]]))
@@ -382,6 +423,44 @@ if RAILS_LOADED
         assert_response :service_unavailable
       end
       assert_equal 0, Bible270::Checkoff.count
+    end
+
+    def test_real_client_syncs_mcheyne_capture_and_copy_including_after_day_270
+      configure_destination
+      Bible270.config.progress_sync_instance_id = 'source-instance'
+      target = @reader.restart_personal_plan!('mcheyne', expected_participation_id: @membership.id)
+      source = Bible270::Reader.create!(provider: 'email', uid: 'source@example.org', email: 'source@example.org', display_name: 'Source')
+      previous = source.participation
+      old_link = create_link(source, remote_identity)
+      old_delivery = Sync.capture(previous, [[1, 'nt', 0]]).sole
+      membership = source.restart_personal_plan!('mcheyne', expected_participation_id: previous.id)
+      digest = Sync.fingerprint(schedule: membership.schedule, days: membership.plan_days)
+      existing = [1, 'family', 0]
+      later = [365, 'secret', 1]
+      add_checkoff(source, existing)
+
+      with_in_process_http do
+        assert_equal 0, Sync.deliver_pending(delivery_id: old_delivery.id)
+        assert old_link.reload.paused?
+        assert_nil old_delivery.reload.delivered_at
+
+        remote = Sync.lookup(destination: 'church', email: @reader.email, plan_fingerprint: digest)
+        link = create_link(source, remote)
+        assert_equal membership.id, link.participation_id
+        assert_equal target.id, link.remote_participation_id
+        assert_equal digest, link.plan_fingerprint
+
+        copy = Sync.copy_existing!(link)
+        assert_equal [existing], copy.readings
+        assert_equal 1, Sync.deliver_pending(delivery_id: copy.id)
+        add_checkoff(source, later)
+        delivery = link.deliveries.pending.sole
+        assert_equal [later], delivery.readings
+        assert_equal 1, Sync.deliver_pending(delivery_id: delivery.id)
+        assert_equal [existing, later], target.checkoffs.order(:day).pluck(:day, :track, :part)
+        assert_empty @membership.checkoffs
+        assert_equal({ 'added' => 0, 'existing' => 1 }, Sync::Client.new('church').complete(link, [later]))
+      end
     end
 
     def test_real_client_syncs_extended_source_to_base_target_and_reveals_stored_checkoffs_on_enable

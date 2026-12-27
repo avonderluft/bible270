@@ -135,8 +135,8 @@
 <% unless @reader.alumni? %>
 <div class="b270-panel" id="b270-reader-plus95">
   <% membership = @reader.participation %>
-  <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days</h2>
-  <% if membership.plus95_override_available? %>
+  <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{Bible270::Mcheyne::NAME})" if membership.mcheyne? %></h2>
+  <% if membership.mcheyne? || membership.plus95_override_available? %>
     <p class="b270-hint">Run default: <%= membership.plan_run.plan_days %> days.</p>
     <%= render 'bible270/shared/plus95_form', membership: membership, url: admin_reader_plus95_path(@reader) %>
   <% else %>
@@ -250,11 +250,11 @@
   <div class="b270-grid" style="margin-top:16px">
     <% (1..@reader.plan_days).each do |d| %>
       <% if @reader.alumni? %>
-        <%= content_tag :span, d, class: b270_day_cell_classes(d, reader: @reader), title: b270_day_readings(d), id: "day-#{d}" %>
+        <%= content_tag :span, d, class: b270_day_cell_classes(d, reader: @reader), title: b270_day_readings(d, schedule: @reader.schedule), id: "day-#{d}" %>
       <% else %>
         <%= button_to d, admin_reader_day_path(@reader, d), method: :post,
               params: { participation_id: @reader.participation.id }, class: b270_day_cell_classes(d, reader: @reader),
-              title: b270_day_readings(d),
+              title: b270_day_readings(d, schedule: @reader.schedule),
               form: { style: 'display:contents', id: "day-#{d}" } %>
       <% end %>
     <% end %>
@@ -265,15 +265,16 @@
 
 <% if @past_participations.any? %>
   <div class="b270-panel" id="b270-run-history">
-    <h2 class="b270-subhead">Past runs / history</h2>
+    <h2 class="b270-subhead">Reading history</h2>
     <p class="b270-hint">Frozen calendar dates and completed days are read-only.</p>
     <div class="b270-run-history-scroll" role="region" aria-label="Past runs" tabindex="0">
     <table class="b270-run-history-table">
-      <thead><tr><th scope="col">Run</th><th>Start date</th><th>End date</th><th>Archived on</th><th>Days completed</th></tr></thead>
+      <thead><tr><th scope="col">Run</th><th>Plan</th><th>Start date</th><th>End date</th><th>Archived on</th><th>Days completed</th></tr></thead>
       <tbody>
         <% @past_participations.each do |participation| %>
           <tr>
             <td>Run <%= participation.plan_run.id %><% if participation.plan_run.reverted_at %> (reverted)<% end %></td>
+            <td><%= participation.mcheyne? ? Bible270::Mcheyne::NAME : (participation.plan_days == Bible270::Plan::EXTENDED_DAYS ? 'Plus95' : 'Bible 270') %></td>
             <td><%= participation.frozen_start_date ? participation.frozen_start_date.strftime('%b %-d, %Y') : 'Undated' %></td>
             <td><%= participation.frozen_start_date ? Bible270::Plan.end_date_for(participation.frozen_start_date, days: participation.plan_days).strftime('%b %-d, %Y') : 'Undated' %></td>
             <td><%= participation.archived_on ? participation.archived_on.strftime('%b %-d, %Y') : '—' %></td>

@@ -4,6 +4,7 @@ require 'date'
 
 require 'bible270/version'
 require 'bible270/plan'
+require 'bible270/mcheyne'
 require 'bible270/email_sign_in'
 require 'bible270/names'
 require 'bible270/mentions'

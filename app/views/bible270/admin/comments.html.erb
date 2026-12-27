@@ -17,7 +17,8 @@
       <div style="flex:1">
         <div class="b270-cmeta">
           <strong><%= comment.reader.display_name %></strong>
-          · <%= link_to "day #{comment.day}", day_path(comment.day) %>
+          · <%= link_to "day #{comment.day}", day_path(comment.day, **comment.discussion_route_options(viewer_schedule_key: b270_schedule_key)) %>
+          · <%= comment.origin_plan_label %>
           · <%= b270_date(comment.created_at) %>
           <% if comment.reply? %>· reply to <strong><%= comment.parent&.reader&.display_name || 'a deleted reflection' %></strong><% end %>
           <% if comment.hidden? %><span class="b270-badge">Hidden</span><% end %>

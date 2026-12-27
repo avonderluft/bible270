@@ -41,11 +41,11 @@
           <% end %>
         </div>
         <% if (runs = completed_runs[reader.id]).present? %>
-          <% groups = runs.sort_by(&:first) %>
+          <% groups = runs.sort_by { |key, _| key.to_s }.map { |key, dates| [key.is_a?(Integer) ? "#{key} days" : key, dates] } %>
           <details class="sub b270-alumni-completions">
-            <summary>Completed: <%= groups.map { |days, dates| "#{days} days ×#{dates.size}" }.join(' · ') %></summary>
-            <% groups.each do |days, dates| %>
-              <div><%= days %> days: <%= safe_join(dates.sort.reverse.map { |date| time_tag(date, format: '%b %-d, %Y') }, ' · ') %></div>
+            <summary>Completed: <%= groups.map { |label, dates| "#{label} ×#{dates.size}" }.join(' · ') %></summary>
+            <% groups.each do |label, dates| %>
+              <div><%= label %>: <%= safe_join(dates.sort.reverse.map { |date| time_tag(date, format: '%b %-d, %Y') }, ' · ') %></div>
             <% end %>
           </details>
         <% end %>

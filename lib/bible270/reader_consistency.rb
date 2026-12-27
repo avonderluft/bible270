@@ -29,7 +29,7 @@ module Bible270
       readers = readers.to_a
       ActiveRecord::Associations::Preloader.new(records: readers, associations: { participation: :plan_run }).call
       @today = today
-      dates_by_reader = completion_dates(readers.map(&:id))
+      dates_by_reader = completion_dates(readers.to_h { |reader| [reader.id, reader.schedule] })
       @results = readers.to_h do |reader|
         [reader.id, evaluate(reader, dates_by_reader.fetch(reader.id, []))]
       end
@@ -41,16 +41,16 @@ module Bible270
 
   private
 
-    def completion_dates(reader_ids)
-      return {} if reader_ids.empty?
+    def completion_dates(schedules)
+      return {} if schedules.empty?
 
-      checkoffs = Checkoff.within_run_schedule.where(reader_id: reader_ids, participation_id: Participation.chosen.select(:id))
+      checkoffs = Checkoff.within_run_schedule.where(reader_id: schedules.keys, participation_id: Participation.chosen.select(:id))
         .group(:reader_id, :day)
       counts = checkoffs.count
       latest = checkoffs.maximum(:created_at)
       dates = Hash.new { |hash, id| hash[id] = [] }
       counts.each do |(reader_id, day), count|
-        next if count < Plan.total_parts(day)
+        next if count < schedules.fetch(reader_id).total_parts(day)
 
         # A reader may clear a day between the count and timestamp queries.
         completed_at = latest[[reader_id, day]]

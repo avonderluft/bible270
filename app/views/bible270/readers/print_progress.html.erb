@@ -1,10 +1,23 @@
 <!DOCTYPE html>
+<%
+  mcheyne = @reader.mcheyne?
+  base_days = Bible270::Plan::DAYS
+  plus95 = !mcheyne && @plan_days > base_days
+  title = mcheyne ? "#{Bible270::Mcheyne::NAME} reading checklist" : 'Reading checklist'
+  checklist_class = if mcheyne
+                      'checklist-mcheyne'
+                    elsif plus95
+                      'checklist-extended'
+                    else
+                      'checklist-base'
+                    end
+%>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="only light">
-  <title>Reading checklist — <%= Bible270.config.app_name %></title>
+  <title><%= title %> — <%= Bible270.config.app_name %></title>
   <style nonce="<%= content_security_policy_nonce %>">
     body { margin: 1rem; color: #000; background: #fff; font: 1rem/1.35 system-ui, sans-serif; }
     main { max-width: 65rem; margin: auto; }
@@ -59,28 +72,26 @@
   </style>
 </head>
 <body>
-  <main class="<%= @plan_days > Bible270::Plan::DAYS ? 'checklist-extended' : 'checklist-base' %>">
+  <main class="<%= checklist_class %>">
     <div class="print-controls">
       <%= link_to "Back to My Progress", progress_path %>
       <button id="print-checklist" type="button" hidden>Print checklist</button>
       <p>You can also print from your browser with Ctrl+P or ⌘+P.</p>
     </div>
     <header class="checklist-heading">
-      <h1 id="checklist-title">Reading checklist</h1>
-      <p><%= @plan_days %>-day plan for <%= @reader.display_name %><% if @plan_start %><span class="print-only"> · Day 1: <time datetime="<%= @plan_start.iso8601 %>"><%= @plan_start.strftime("%b %-d, %Y") %></time></span><% end %></p>
+      <h1 id="checklist-title"><%= title %></h1>
+      <p><%= @plan_days %>-day plan for <%= @reader.display_name %><% if @plan_start %><span class="print-only"> · Day 1: <time datetime="<%= @plan_start.iso8601 %>"><%= @plan_start.strftime("%b %-d, %Y") %></time></span><% end %><% if mcheyne %><span class="print-only"> · Two morning readings, then two evening readings</span><% end %></p>
     </header>
 
-    <% base_days = Bible270::Plan::DAYS %>
     <% readings = (1..@plan_days).to_h do |day|
-         [day, Bible270::Plan.tracks_for(day).keys.to_h { |track| [track, Bible270::Plan.parts_for(day, track)] }]
+         [day, @schedule.tracks_for(day).keys.to_h { |track| [track, @schedule.parts_for(day, track)] }]
        end %>
     <%= render "compact_checklist", readings: readings, checked_parts: @checked_parts %>
 
-    <% sections = [1..base_days] %>
-    <% sections << ((base_days + 1)..@plan_days) if @plan_days > base_days %>
+    <% sections = plus95 ? [1..base_days, (base_days + 1)..@plan_days] : [1..@plan_days] %>
     <% sections.each do |days| %>
       <% extension = days.begin > base_days %>
-      <% tracks = Bible270::Plan.tracks_for(days.begin) %>
+      <% tracks = @schedule.tracks_for(days.begin) %>
       <% if extension %><h2 class="screen-checklist" id="extension-title">+95 readings</h2><% end %>
       <table class="screen-checklist" aria-labelledby="<%= extension ? "extension-title" : "checklist-title" %>">
         <thead>
