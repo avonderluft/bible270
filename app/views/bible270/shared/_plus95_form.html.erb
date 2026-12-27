@@ -1,7 +1,11 @@
 <%# locals: (membership:, url:) %>
+<% run = membership.plan_run %>
 <% choices = [] %>
+<% if run.fixed_schedule? || membership.has_attribute?(:plus95_override) %>
+  <% choices << [run.fixed_schedule? ? "Run default (#{run.schedule_name})" : 'Run default', 'default'] %>
+<% end %>
 <% if membership.has_attribute?(:plus95_override) %>
-  <% choices = [['Run default', 'default'], ['270 days', '0'], ['365 days (+95)', '1']] %>
+  <% choices.push(['270 days', '0'], ['365 days (+95)', '1']) %>
 <% end %>
 <% membership.fixed_schedule_choices.each do |schedule| %>
   <% choices << ["#{schedule::NAME} (#{schedule::DAYS} days)", schedule::KEY] %>

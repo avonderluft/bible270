@@ -1,0 +1,371 @@
+# Source: https://www.bibleplan.org/plans/365-day-plan
+# One srch reference per day, ordered by source day (0 is Day 1). Preserve ranges and order.
+# Whitespace normalized. PHP (Day 153), COL (Day 160), and TIT (Day 195) are expanded per source titles.
+# Day 146 uses the source's display title, Ephesians 4-6, instead of its invalid search reference, Timothy 4-6.
+# The resulting schedule covers every chapter exactly once.
+
+Psalm 1-7
+Genesis 1-5
+John 1-3
+Joshua 1-4
+Ruth 1-4
+Romans 1-2
+Isaiah 1-4
+Psalm 8-14
+Genesis 6-9
+John 4-5
+Joshua 5-7
+1 Chronicles 1-3
+Romans 3-5
+Isaiah 5-8
+Psalm 15-18
+Genesis 10-14
+John 6-7
+Joshua 8-10
+1 Chronicles 4-5
+Romans 6-8
+Isaiah 9-11
+Psalm 19-24
+Genesis 15-18
+John 8-9
+Joshua 11-14
+1 Chronicles 6-7
+Romans 9-10
+Isaiah 12-15
+Psalm 25-30
+Genesis 19-21
+John 10-11
+Joshua 15-18
+1 Chronicles 8-10
+Romans 11-13
+Isaiah 16-19
+Psalm 31-36
+Genesis 22-24
+John 12-14
+Joshua 19-21
+1 Chronicles 11-13
+Romans 14-16
+Isaiah 20-23
+Psalm 37-41
+Genesis 25-26
+John 15-17
+Joshua 22-24
+1 Chronicles 14-17
+1 Corinthians 1-3
+Isaiah 24-27
+Psalm 42-45
+Genesis 27-28
+John 18-19
+Judges 1-3
+1 Chronicles 18-21
+1 Corinthians 4-6
+Isaiah 28-29
+Psalm 46-50
+Genesis 29-31
+John 20-21
+Judges 4-5
+1 Chronicles 22-25
+1 Corinthians 7-8
+Isaiah 30-33
+Psalm 51-56
+Genesis 32-35
+Mark 1-2
+Judges 6-7
+1 Chronicles 26-29
+1 Corinthians 9-11
+Isaiah 34-37
+Psalm 57-63
+Genesis 36-38
+Mark 3-5
+Judges 8-9
+2 Chronicles 1-3
+1 Corinthians 12-14
+Isaiah 38-41
+Psalm 64-68
+Genesis 39-41
+Mark 6-7
+Judges 10-12
+2 Chronicles 4-6
+1 Corinthians 15-16
+Isaiah 42-44
+Psalm 69-72
+Genesis 42-44
+Mark 8-9
+Judges 13-15
+2 Chronicles 7-9
+2 Corinthians 1-3
+Isaiah 45-48
+Psalm 73-77
+Genesis 45-47
+Mark 10-11
+Judges 16-18
+2 Chronicles 10-12
+2 Corinthians 4-5
+Isaiah 49-52
+Psalm 78-80
+Genesis 48-50
+Mark 12-13
+Judges 19-21
+2 Chronicles 13-16
+2 Corinthians 6-8
+Isaiah 53-57
+Psalm 81-85
+Exodus 1-4
+Mark 14-16
+1 Samuel 1-4
+2 Chronicles 17-20
+2 Corinthians 9-10
+Isaiah 58-62
+Psalm 86-89
+Exodus 5-8
+Acts 1-3
+1 Samuel 5-7
+2 Chronicles 21-24
+2 Corinthians 11-13
+Isaiah 63-66
+Psalm 90-96
+Exodus 9-11
+Acts 4-5
+1 Samuel 8-10
+2 Chronicles 25-28
+Galatians 1-4
+Jeremiah 1-3
+Psalm 97-103
+Exodus 12-14
+Acts 6-7
+1 Samuel 11-12
+2 Chronicles 29-30
+Galatians 5-6
+Jeremiah 4-6
+Psalm 104-106
+Exodus 15-18
+Acts 8-9
+1 Samuel 13-15
+2 Chronicles 31-33
+Ephesians 1-3
+Jeremiah 7-9
+Psalm 107-109
+Exodus 19-22
+Acts 10-11
+1 Samuel 16-19
+2 Chronicles 34-36
+Ephesians 4-6
+Jeremiah 10-13
+Psalm 110-118
+Exodus 23-26
+Acts 12-13
+1 Samuel 20-22
+Ezra 1-3
+Philippians 1-4
+Jeremiah 14-16
+Psalm 119
+Exodus 27-29
+Acts 14-15
+1 Samuel 23-25
+Ezra 4-5
+Colossians 1-4
+Jeremiah 17-18
+Psalm 120-134
+Exodus 30-33
+Acts 16-18
+1 Samuel 26-28
+Ezra 6-7
+1 Thessalonians 1-5
+Jeremiah 19-22
+Psalm 135-139
+Exodus 34-36
+Acts 19-20
+1 Samuel 29-31
+Ezra 8-10
+2 Thessalonians 1-3
+Jeremiah 23-25
+Psalm 140-144
+Exodus 37-40
+Acts 21-23
+2 Samuel 1-3
+Nehemiah 1-3
+1 Timothy 1-6
+Jeremiah 26-28
+Psalm 145-150
+Leviticus 1-6
+Acts 24-26
+2 Samuel 4-6
+Nehemiah 4-5
+2 Timothy 1-4
+Jeremiah 29-31
+Job 1-3
+Leviticus 7-10
+Acts 27-28
+2 Samuel 7-10
+Nehemiah 6-8
+Titus 1-3
+Jeremiah 32-34
+Job 4-7
+Leviticus 11-13
+Matthew 1-4
+2 Samuel 11-13
+Nehemiah 9-10
+Philemon 1
+Jeremiah 35-37
+Job 8-10
+Leviticus 14-16
+Matthew 5-7
+2 Samuel 14-16
+Nehemiah 11-13
+Hebrews 1-3
+Jeremiah 38-41
+Job 11-14
+Leviticus 17-20
+Matthew 8-10
+2 Samuel 17-18
+Esther 1-5
+Hebrews 4-7
+Jeremiah 42-45
+Job 15-17
+Leviticus 21-24
+Matthew 11-13
+2 Samuel 19-21
+Esther 6-10
+Hebrews 8-9
+Jeremiah 46-48
+Job 18-21
+Leviticus 25-27
+Matthew 14-16
+2 Samuel 22-24
+Lamentations 1-2
+Hebrews 10-11
+Jeremiah 49-50
+Job 22-26
+Numbers 1-3
+Matthew 17-19
+1 Kings 1-2
+Lamentations 3-5
+Hebrews 12-13
+Jeremiah 51-52
+Job 27-31
+Numbers 4-6
+Matthew 20-21
+1 Kings 3-5
+Hosea 1-5
+James 1-5
+Ezekiel 1-4
+Job 32-37
+Numbers 7-9
+Matthew 22-23
+1 Kings 6-7
+Hosea 6-10
+1 Peter 1-5
+Ezekiel 5-8
+Job 38-42
+Numbers 10-13
+Matthew 24-25
+1 Kings 8-9
+Hosea 11-14
+2 Peter 1-3
+Ezekiel 9-12
+Proverbs 1-3
+Numbers 14-16
+Matthew 26
+1 Kings 10-11
+Joel 1-3
+1 John 1-5
+Ezekiel 13-15
+Proverbs 4-6
+Numbers 17-21
+Matthew 27-28
+1 Kings 12-13
+Amos 1-5
+2 John 1
+Ezekiel 16-17
+Proverbs 7-9
+Numbers 22-25
+Luke 1-2
+1 Kings 14-16
+Amos 6-9
+3 John 1
+Ezekiel 18-20
+Proverbs 10-12
+Numbers 26-28
+Luke 3-4
+1 Kings 17-18
+Obadiah 1
+Jude 1
+Ezekiel 21-22
+Proverbs 13-15
+Numbers 29-32
+Luke 5-6
+1 Kings 19-20
+Jonah 1-4
+Revelation 1-2
+Ezekiel 23-26
+Proverbs 16-18
+Numbers 33-36
+Luke 7-8
+1 Kings 21-22
+Micah 1-4
+Revelation 3-4
+Ezekiel 27-30
+Proverbs 19-21
+Deuteronomy 1-3
+Luke 9-10
+2 Kings 1-3
+Micah 5-7
+Revelation 5-6
+Ezekiel 31-33
+Proverbs 22-24
+Deuteronomy 4-7
+Luke 11-12
+2 Kings 4-5
+Nahum 1-3
+Revelation 7-8
+Ezekiel 34-37
+Proverbs 25-28
+Deuteronomy 8-11
+Luke 13-14
+2 Kings 6-8
+Habakkuk 1-3
+Revelation 9-10
+Ezekiel 38-40
+Proverbs 29-31
+Deuteronomy 12-15
+Luke 15-16
+2 Kings 9-11
+Zephaniah 1-3
+Revelation 11-12
+Ezekiel 41-44
+Ecclesiastes 1-4
+Deuteronomy 16-20
+Luke 17-18
+2 Kings 12-14
+Haggai 1-2
+Revelation 13-14
+Ezekiel 45-48
+Ecclesiastes 5-7
+Deuteronomy 21-25
+Luke 19-20
+2 Kings 15-17
+Zechariah 1-6
+Revelation 15-16
+Daniel 1-3
+Ecclesiastes 8-12
+Deuteronomy 26-28
+Luke 21-22
+2 Kings 18-19
+Zechariah 7-10
+Revelation 17-18
+Daniel 4-6
+Song of Solomon 1-3
+Deuteronomy 29-31
+Luke 23
+2 Kings 20-22
+Zechariah 11-14
+Revelation 19-20
+Daniel 7-9
+Song of Solomon 4-5
+Deuteronomy 32-34
+Luke 24
+2 Kings 23-25
+Malachi 1-4
+Revelation 21-22
+Daniel 10-12
+Song of Solomon 6-8

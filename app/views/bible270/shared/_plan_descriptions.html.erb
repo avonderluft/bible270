@@ -1,0 +1,7 @@
+<%# locals: (plans:, id:, class_name: nil) %>
+<dl class="b270-hint b270-restart-descriptions <%= class_name %>" id="<%= id %>">
+  <% plans.each_value do |name, _, description| %>
+    <dt><%= name %>:</dt>
+    <dd><%= description %></dd>
+  <% end %>
+</dl>

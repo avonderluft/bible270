@@ -4,6 +4,13 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added
+
+- add 7 day Thematic, a 365-day whole-Bible plan that rotates through seven themes
+- choose any plan when starting a group run, with the same descriptions as in Profile
+
+**Upgrade:** Install migration `20260101000035` to choose any plan as the group default.
+
 ## [1.26.0] - 2026-12-26
 
 ### Added

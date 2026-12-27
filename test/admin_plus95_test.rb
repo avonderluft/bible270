@@ -4,7 +4,7 @@ require_relative 'support/admin_runs_test_case'
 
 if RAILS_LOADED
   class AdminPlus95Test < Bible270AdminRunsTestCase
-    def test_forms_offer_an_unchecked_restart_option_and_an_explicit_current_run_setting
+    def test_forms_offer_a_restart_plan_choice_and_an_explicit_current_run_setting
       assert_equal Bible270::Plan::DAYS, @run.plan_days
       refute @run.plus95_enabled?
 
@@ -18,8 +18,7 @@ if RAILS_LOADED
         assert_select 'input[name="plus95_enabled"][value="1"]'
       end
       assert_select "form[action='#{restart_path}']" do
-        assert_select 'label[for="b270-restart-plus95"]', text: 'Include +95 (365 days)'
-        assert_select 'input#b270-restart-plus95[type="checkbox"][name="plus95_enabled"][value="1"]:not([checked])'
+        assert_select 'select[name="plan_choice"] option[value="365"]:not([selected])', text: 'Plus95 (365 days)'
       end
 
       patch plus95_path, params: plus95_params('1')
@@ -31,7 +30,7 @@ if RAILS_LOADED
       end_date = Bible270.config.start_date + Bible270::Plan::EXTENDED_DAYS - 1
       assert_select '.b270-startline strong', text: end_date.strftime('%B %-d, %Y')
       assert_select "form[action='#{plus95_path}'] input[name='plus95_enabled'][value='0']"
-      assert_select 'input#b270-restart-plus95:not([checked])'
+      assert_select 'select[name="plan_choice"] option[value="365"][selected]'
     end
 
     def test_disabling_and_reenabling_keeps_checkoffs_and_reflections
@@ -206,7 +205,7 @@ if RAILS_LOADED
       get admin_path
       assert_response :success
       assert_select "form[action='#{plus95_path}']", count: 0
-      assert_select 'input#b270-restart-plus95', count: 0
+      assert_select 'select[name="plan_choice"] option[value="365"]', count: 0
 
       patch plus95_path, params: plus95_params('1')
       assert_redirected_to admin_path

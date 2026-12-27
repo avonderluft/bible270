@@ -1,6 +1,7 @@
 <%
   schedule = local_assigns.fetch(:schedule) { b270_schedule }
   t = b270_track(track, schedule: schedule)
+  heading = schedule == Bible270::Thematic ? schedule.theme_for(day) : t[:label]
   ref = readings[track]
   parts = schedule.parts_for(day, track)
   fixed_schedule = schedule != Bible270::Plan
@@ -71,7 +72,7 @@
         <span class="b270-check" <%= tag.attributes(style: check_style) %>><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
       <% end %>
       <div class="b270-rbody">
-        <div class="b270-cat"><%= t[:label] %></div>
+        <div class="b270-cat"><%= heading %></div>
         <div class="b270-ref"><%= b270_passage_link parts.first %> <%= b270_version_tag(version, track: track, reference: (parts.first if version_per_passage)) %></div>
       </div>
     <% end %>

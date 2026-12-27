@@ -56,19 +56,32 @@ module Bible270
         return redirect_to admin_path, alert: 'Confirm starting a new run: admins start fresh and other readers become alumni. Nothing was changed.'
       end
 
-      plus95 = params.fetch(:plus95_enabled, '0')
-      unless %w[0 1].include?(plus95)
-        return redirect_to admin_path, alert: 'Choose whether to include +95. Nothing was changed.'
+      choice = params.fetch(:plan_choice) do
+        plus95 = params.fetch(:plus95_enabled, '0')
+        unless %w[0 1].include?(plus95)
+          return redirect_to admin_path, alert: 'Choose whether to include +95. Nothing was changed.'
+        end
+
+        plus95 == '1' ? '365' : '270'
       end
+      schedule_key = case choice
+                     when '270', '365' then Schedules::DEFAULT_KEY
+                     when *Schedules::FIXED.keys then choice
+                     else raise PlanRun::InvalidSchedule
+                     end
 
       PlanRun.restart!(start_date: params[:start_date], expected_run_id: params[:expected_run_id],
-                       plus95_enabled: plus95 == '1')
+                       plus95_enabled: choice == '365', schedule_key: schedule_key)
       redirect_to admin_path,
                   notice: 'Started a new run and opened enrollment. Admins and Site-admins are active with zero progress and no personal start date; other readers are alumni. Past progress, reflections and admin roles are preserved.'
     rescue PlanRun::InvalidStartDate
       redirect_to admin_path, alert: 'Choose a valid start date. Nothing was changed.'
     rescue PlanRun::StaleRun
       redirect_to admin_path, alert: 'The current run changed. Reload this page before starting a new run. Nothing was changed.'
+    rescue PlanRun::InvalidSchedule
+      redirect_to admin_path, alert: 'Choose a supported reading plan. Nothing was changed.'
+    rescue PlanRun::ScheduleUnavailable
+      redirect_to admin_path, alert: 'Install the pending database migrations before starting a run with this reading plan. Nothing was changed.'
     end
 
     def update_plus95
@@ -84,6 +97,8 @@ module Bible270
                  'Run default: 270 days. Reader overrides and extra check-offs are preserved; reflections stay visible.'
                end
       redirect_to admin_path, notice: notice
+    rescue PlanRun::InvalidSchedule
+      redirect_to admin_path, alert: '+95 cannot be changed on a fixed reading plan. Nothing was changed.'
     end
 
     def update_reader_plus95

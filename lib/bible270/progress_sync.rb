@@ -36,9 +36,18 @@ module Bible270
 
     # Recompute from the actual schedule, not the gem version or a long-lived
     # digest cache. Include empty readings and the positional checkoff semantics.
-    # Unbound lookups default to the current run's length. Membership-bound
-    # operations supply the member's schedule and effective length instead.
-    def fingerprint(schedule: Plan, days: schedule == Plan ? current_plan_days : schedule::DAYS)
+    # Unbound lookups use the current run's schedule. A length by itself still
+    # identifies Bible 270, including the +95 digest used by existing links.
+    def fingerprint(schedule: nil, days: nil)
+      if schedule.nil? && days.nil?
+        run = current_plan_run
+        schedule = run&.schedule || Plan
+        days = run&.plan_days || Plan::DAYS
+      else
+        schedule ||= Plan
+        days ||= schedule == Plan ? current_bible270_days : schedule::DAYS
+      end
+
       key = schedule == Plan ? 'bible270' : schedule::KEY
       readings = (1..days).map do |day|
         tracks = schedule.tracks_for(day).keys.sort
@@ -59,14 +68,17 @@ module Bible270
       day.is_a?(Integer) && day.between?(1, days) && schedule.tracks_for(day).key?(track) && schedule.valid_part?(day, track, part)
     end
 
-    def current_plan_days
-      return Plan::DAYS unless defined?(PlanRun)
-
-      PlanRun.find_by(current: true)&.plan_days || Plan::DAYS
+    def current_plan_run
+      PlanRun.find_by(current: true) if defined?(PlanRun)
     rescue ActiveRecord::StatementInvalid, ActiveRecord::ConnectionNotEstablished
-      Plan::DAYS
+      nil
     end
-    private_class_method :current_plan_days
+    private_class_method :current_plan_run
+
+    def current_bible270_days
+      current_plan_run&.bible270_days || Plan::DAYS
+    end
+    private_class_method :current_bible270_days
 
     def suppress
       previous = Thread.current.thread_variable_get(SUPPRESSION_KEY)

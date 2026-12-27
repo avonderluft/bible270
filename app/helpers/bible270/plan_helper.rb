@@ -4,9 +4,13 @@ module Bible270
   module PlanHelper
     PASSAGE_LINK_TARGET = 'bible270_scripture'
 
-    FIXED_PLAN_DESCRIPTIONS = {
-      'mcheyne' => 'Read the Old Testament once and the New Testament and Psalms twice, in 1 year.',
-      'chronological' => 'Read the whole Bible in historical order in 1 year.'
+    BASE_PLAN_OPTIONS = { '270' => ['Bible 270', Plan::DAYS].freeze, '365' => ['Plus95', Plan::EXTENDED_DAYS].freeze }.freeze
+    PLAN_DESCRIPTIONS = {
+      '270' => 'Read the entire Bible in 9 months.',
+      '365' => 'Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year.',
+      Mcheyne::KEY => 'Read the Old Testament once and the New Testament and Psalms twice, in 1 year.',
+      Chronological::KEY => 'Read the whole Bible in historical order in 1 year.',
+      Thematic::KEY => 'Read the whole Bible in 1 year, rotating through seven themes, one each day.'
     }.freeze
 
     def b270_track(track, schedule: Plan)
@@ -18,7 +22,24 @@ module Bible270
     end
 
     def b270_fixed_plan_description(schedule)
-      FIXED_PLAN_DESCRIPTIONS[schedule::KEY]
+      PLAN_DESCRIPTIONS.fetch(schedule::KEY)
+    end
+
+    def b270_plan_options(keys)
+      keys.to_h do |key|
+        name, days = BASE_PLAN_OPTIONS.fetch(key) do
+          schedule = Schedules::FIXED.fetch(key)
+          [schedule == Chronological ? 'Chronological' : schedule::NAME, schedule::DAYS]
+        end
+        [key, [name, days, PLAN_DESCRIPTIONS.fetch(key)]]
+      end
+    end
+
+    def b270_plan_select_options(plans, full_names: false)
+      plans.map do |key, (name, days, _)|
+        name = Schedules::FIXED.fetch(key)::NAME if full_names && Schedules::FIXED.key?(key)
+        ["#{name} (#{days} days)", key]
+      end
     end
 
     # Path that begins the OmniAuth request phase. Must be POSTed to: OmniAuth
@@ -252,7 +273,7 @@ module Bible270
     # includes date, progress, today, and reflection state for assistive technology.
     def b270_day_cell(day, reader: nil, today: nil, start_date: reader&.effective_start_date,
                       browse_days: reader&.plan_days || Plan::DAYS)
-      schedule = reader&.schedule || Plan
+      schedule = b270_grid_schedule(reader)
       readings = b270_day_readings(day, schedule: schedule)
       label = b270_day_cell_label(day, reader: reader, today: today, start_date: start_date, readings: readings)
       options = {
@@ -267,7 +288,7 @@ module Bible270
     end
 
     def b270_day_cell_label(day, reader: nil, today: nil, start_date: reader&.effective_start_date,
-                            readings: b270_day_readings(day, schedule: reader&.schedule || Plan))
+                            readings: b270_day_readings(day, schedule: b270_grid_schedule(reader)))
       parts = ["Day #{day}"]
       date = Plan.date_for(day, start_date, days: Plan::EXTENDED_DAYS)
       parts << date.strftime('%A, %B %-d, %Y') if date
@@ -276,7 +297,7 @@ module Bible270
         parts << status
       end
       parts << 'today' if today == day
-      parts << 'has reflections' if b270_days_with_reflections(reader&.schedule_key || 'bible270').include?(day)
+      parts << 'has reflections' if b270_grid_reflections(reader).include?(day)
       parts << readings
       parts.join('. ')
     end
@@ -285,7 +306,7 @@ module Bible270
     # it toggles the day rather than navigating to it.
     def b270_day_cell_classes(day, reader: nil, today: nil)
       classes = ['b270-cell', b270_day_status_class(reader, day)]
-      classes << 'talk' if b270_days_with_reflections(reader&.schedule_key || 'bible270').include?(day)
+      classes << 'talk' if b270_grid_reflections(reader).include?(day)
       classes << 'now' if today && day == today
 
       classes.reject(&:blank?).join(' ')
@@ -326,7 +347,22 @@ module Bible270
       Set.new
     end
 
-    def b270_viewer_schedule = signed_in? ? current_reader.schedule : Plan
+    def b270_grid_schedule(reader)
+      return reader.schedule if reader&.participation
+      return b270_current_run_schedule if respond_to?(:b270_current_run_schedule)
+
+      Plan
+    end
+
+    def b270_grid_reflections(reader)
+      b270_days_with_reflections(Schedules::ALL.key(b270_grid_schedule(reader)))
+    end
+
+    def b270_viewer_schedule
+      return b270_schedule if respond_to?(:b270_schedule)
+
+      signed_in? ? current_reader.schedule : Plan
+    end
 
     def b270_day_status_class(reader, day)
       return '' unless reader

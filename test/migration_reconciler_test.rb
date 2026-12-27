@@ -532,6 +532,37 @@ if RAILS_LOADED
       assert_empty @reconciler.check_comment_origin
     end
 
+    def test_plan_run_schedule_requires_a_nonnull_string_with_the_legacy_default
+      migration = MigrationReconcilerTest::FakeMigration.new('AddScheduleKeyToBible270PlanRuns', 20_260_201_000_035)
+      context = MigrationReconcilerTest::FakeContext.new([migration])
+      reconciler = Bible270::MigrationReconciler.new(connection: @connection, migration_context: context)
+      table = :bible270_plan_runs
+      column = 'column bible270_plan_runs.schedule_key'
+
+      assert_equal ['table bible270_plan_runs'], reconciler.statuses.fetch(0).missing
+      @connection.create_table(table)
+      assert_equal [column], reconciler.statuses.fetch(0).missing
+
+      [[:text, { null: false, default: 'bible270' }, 'type string'],
+       [:string, { null: true, default: 'bible270' }, 'null false'],
+       [:string, { null: false, default: 'mcheyne' }, 'default bible270'],
+       [:string, { null: false }, 'default bible270']].each do |type, options, missing|
+        rollback_schema_change do
+          @connection.add_column table, :schedule_key, type, **options
+
+          status = reconciler.statuses.fetch(0)
+          assert_equal ["#{column} #{missing}"], status.missing
+          assert_raises(ArgumentError) { reconciler.mark_applied!(status) }
+        end
+      end
+
+      @connection.add_column table, :schedule_key, :string, null: false, default: 'bible270'
+      status = reconciler.statuses.fetch(0)
+      assert status.complete?
+      reconciler.mark_applied!(status)
+      assert_equal [migration.version.to_s], context.schema_migration.versions
+    end
+
     def test_personal_attempts_require_both_column_definitions
       assert_equal ['table bible270_participations'], @reconciler.check_personal_attempts
       create_attempt_schema

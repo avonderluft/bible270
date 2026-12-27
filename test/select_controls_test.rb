@@ -62,7 +62,8 @@ if RAILS_LOADED
                                        first_name: 'Amy', last_name: 'Zebedee')
       get "#{mount}/admin", params: { sort: 'last_name' }
 
-      assert_wrapped_selects(3)
+      assert_wrapped_selects(4)
+      assert_select '.b270-restart-form .b270-select-wrap > select[name="plan_choice"][required]'
       assert_select "form.b270-admin-reader-sort[action='#{mount}/admin'][method='get']" do
         assert_select 'label > span', text: 'Sort readers by'
         assert_select 'select[name="sort"] option[value="last_name"][selected]'

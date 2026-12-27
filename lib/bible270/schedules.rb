@@ -3,13 +3,15 @@
 require 'bible270/plan'
 require 'bible270/mcheyne'
 require 'bible270/chronological'
+require 'bible270/thematic'
 
 module Bible270
   module Schedules
     DEFAULT_KEY = 'bible270'
     FIXED = {
       Mcheyne::KEY => Mcheyne,
-      Chronological::KEY => Chronological
+      Chronological::KEY => Chronological,
+      Thematic::KEY => Thematic
     }.freeze
     ALL = { DEFAULT_KEY => Plan }.merge(FIXED).freeze
 

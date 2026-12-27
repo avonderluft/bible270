@@ -106,7 +106,8 @@ module Bible270
 
     def origin_schedule_key
       if new_record?
-        parent&.origin_schedule_key || reader&.schedule_key || LEGACY_SCHEDULE_KEY
+        parent&.origin_schedule_key || reader&.participation&.schedule_key ||
+          PlanRun.find_by(current: true)&.schedule_key || LEGACY_SCHEDULE_KEY
       else
         (self[:schedule_key] if has_attribute?(:schedule_key)) || LEGACY_SCHEDULE_KEY
       end

@@ -497,7 +497,7 @@ module Bible270
             membership.update!(active: true, archived_on: nil, frozen_start_date: nil)
           else
             update_columns(started_on: nil)
-            participations.create!(plan_run: run, joined_at: Time.current)
+            create_run_participation!(run, joined_at: Time.current)
           end
         end
       end
@@ -525,12 +525,11 @@ module Bible270
     end
 
     def update_plan_length!(choice, expected_participation_id:, confirmed: false)
-      fixed = Schedules::FIXED.key?(choice)
-      target_key = fixed ? choice : Schedules::DEFAULT_KEY
-      override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength unless fixed }
+      override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength unless Schedules::FIXED.key?(choice) }
       membership = with_current_participation_lock(expected_participation_id) do |previous|
+        target_key = schedule_key_for_choice(choice, previous.plan_run)
         if target_key == previous.schedule_key
-          save_plus95_override!(previous, override) unless fixed
+          save_plus95_override!(previous, override) unless previous.fixed_schedule?
           previous
         else
           switch_schedule!(previous, target_key, override: override, confirmed: confirmed)
@@ -546,6 +545,12 @@ module Bible270
         save_plus95_override!(membership, override)
         membership.plan_days
       end
+    end
+
+    def schedule_key_for_choice(choice, run)
+      return run.schedule_key if choice == 'default'
+
+      Schedules::FIXED.key?(choice) ? choice : Schedules::DEFAULT_KEY
     end
 
     def save_plus95_override!(membership, override)
@@ -584,7 +589,7 @@ module Bible270
       end
       participations.create!(attributes)
     end
-    private :save_plus95_override!, :switch_schedule!, :restart_attempt!
+    private :schedule_key_for_choice, :save_plus95_override!, :switch_schedule!, :restart_attempt!
 
     def with_current_participation_lock(expected_participation_id)
       run = PlanRun.current
@@ -622,11 +627,16 @@ module Bible270
         membership = run.with_lock do
           next unless run.current?
 
-          participations.create!(plan_run: run, joined_at: created_at, started_on: started_on)
+          create_run_participation!(run, joined_at: created_at, started_on: started_on)
         end
         return membership if membership
       end
       raise PlanRun::StaleRun, 'The current run kept changing during enrollment; retry sign-in'
+    end
+
+    def create_run_participation!(run, **dates)
+      dates[:schedule_key] = run.schedule_key if run.fixed_schedule?
+      participations.create!(plan_run: run, **dates)
     end
 
     def with_writable_progress
@@ -648,7 +658,7 @@ module Bible270
     def sync_participation_start_date
       participation.update!(started_on: started_on) if saved_change_to_started_on?
     end
-    private :enroll_in_current_run!, :protect_archived_schedule, :sync_participation_start_date, :with_writable_progress
+    private :enroll_in_current_run!, :create_run_participation!, :protect_archived_schedule, :sync_participation_start_date, :with_writable_progress
 
     def schedule_key = participation&.schedule_key || Participation::DEFAULT_SCHEDULE_KEY
     def schedule = participation&.schedule || Plan

@@ -105,7 +105,7 @@ module Bible270
       return schedule::DAYS if fixed_schedule?
 
       override = self[:plus95_override] if plus95_override_available?
-      return plan_run.plan_days if override.nil?
+      return plan_run.bible270_days if override.nil?
 
       override ? Plan::EXTENDED_DAYS : Plan::DAYS
     end

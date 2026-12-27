@@ -4,8 +4,9 @@
   grid_reader = reader || viewer
   membership = grid_reader&.participation
   grid_days = membership ? grid_reader.plan_days : b270_current_run_days
+
   grid_start_date = membership ? grid_reader.effective_start_date : Bible270::Setting.run_start_date
-  today = grid_reader.today_day if viewer && grid_reader == viewer
+  today = grid_reader.today_day if membership && grid_reader == viewer
   # A public profile shows its subject's calendar, but the day URLs always
   # use the viewer's plan. Extra cells show progress without a dead link.
   browse_days = reader && grid_days > Bible270::Plan::DAYS ? b270_plan_days : grid_days

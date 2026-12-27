@@ -35,15 +35,18 @@ if RAILS_LOADED
         assert_select "input[name='expected_participation_id'][type='hidden'][value='#{@old_attempt.id}']"
         assert_select '.b270-restart-plan .b270-select-wrap:not(.b270-select-wrap--full) > select[name="plan_length"][required][aria-describedby="b270-restart-descriptions"]' do |selects|
           values = selects.first.css('option').map { |option| option['value'] }
-          assert_equal ['', '270', '365', 'mcheyne', 'chronological'], values
+          assert_equal ['', '270', '365', 'mcheyne', 'chronological', 'thematic'], values
           assert_select 'option[selected]:not([value=""])', count: 0
         end
         assert_select '.b270-restart-plan #b270-restart-descriptions' do
-          assert_select 'p', text: 'Bible 270: Read the entire Bible in 9 months.'
-          assert_select 'p', text: 'Plus95: Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year.'
-          assert_select 'p', text: 'M’Cheyne: Read the Old Testament once and the New Testament and Psalms twice, in 1 year.'
+          assert_select 'dt', text: 'Bible 270:'
+          assert_select 'dd', text: 'Read the entire Bible in 9 months.'
+          assert_select 'dt', text: 'Plus95:'
+          assert_select 'dd', text: 'Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year.'
+          assert_select 'dt', text: 'M’Cheyne:'
+          assert_select 'dd', text: 'Read the Old Testament once and the New Testament and Psalms twice, in 1 year.'
         end
-        assert_select 'input[name="confirm_restart"][type="checkbox"][value="1"][required]:not([checked]) + span', text: 'Yes I want to restart my plan now'
+        assert_select 'input[name="confirm_restart"][type="checkbox"][value="1"][required]:not([checked]) + span', text: 'Yes, restart my plan now'
       end
     end
 
@@ -238,7 +241,7 @@ if RAILS_LOADED
         assert_select restart_form do
           assert_select 'option[value="270"]'
           assert_select 'option[value="365"]', count: 0
-          assert_select '#b270-restart-descriptions p', count: 1, text: %r{Bible 270:}
+          assert_select '#b270-restart-descriptions dt', count: 1, text: 'Bible 270:'
           assert_select 'option[value="mcheyne"]'
         end
         assert_restart_rejected(restart_params('365'))

@@ -1,6 +1,6 @@
 <%# locals: (reader:) %>
-<% days = reader.plan_days %>
-<% schedule = reader.schedule %>
+<% days = reader.participation ? reader.plan_days : b270_current_run_days %>
+<% schedule = reader.participation ? reader.schedule : b270_current_run_schedule %>
 <div class="b270-tracks">
   <% schedule.all_tracks.each do |track, t| %>
     <% total = schedule.track_days(track, days: days) %>

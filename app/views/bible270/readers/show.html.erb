@@ -1,5 +1,9 @@
 <% content_for :title, "#{@reader.display_name} — #{Bible270.config.app_name}" %>
 <% content_for :hide_day_index, true %><%# this page has its own grid %>
+<% profile_membership = @reader.participation %>
+<% profile_schedule = profile_membership ? profile_membership.schedule : b270_current_run_schedule %>
+<% profile_days = profile_membership ? profile_membership.plan_days : b270_current_run_days %>
+<% profile_plan_name = b270_fixed_schedule_name(profile_schedule) %>
 <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px">
   <%= b270_avatar(@reader, size: 72, loading: 'eager') %>
   <div>
@@ -7,7 +11,7 @@
     <% if signed_in? && current_reader.id == @reader.id %>
       <p style="margin:2px 0 0"><%= link_to 'Edit your name', profile_path, class: 'b270-linkbtn' %></p>
     <% end %>
-    <p style="margin:2px 0 0;color:var(--faint);font-size:14px"><%= "#{@reader.schedule_name} · " if @reader.fixed_schedule? %><%= @days_completed %> of <%= @reader.plan_days %> days complete · <%= @reader.completion_percent %>%</p>
+    <p style="margin:2px 0 0;color:var(--faint);font-size:14px"><%= "#{profile_plan_name} · " if profile_plan_name %><%= @days_completed %> of <%= profile_days %> days complete · <%= @reader.completion_percent %>%</p>
   </div>
 </div>
 
@@ -22,7 +26,7 @@
         conversations: true, editable: b270_admin_view? %>
 </div>
 
-<% if @reader.schedule_key != b270_schedule_key %>
+<% if profile_schedule != b270_schedule %>
   <p class="b270-hint">These days show this reader’s progress on a different reading plan.</p>
 <% end %>
 <%= render "bible270/shared/day_index", reader: @reader, expanded: true %>

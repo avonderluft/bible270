@@ -137,7 +137,7 @@
   <% membership = @reader.participation %>
   <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{membership.schedule_name})" if membership.fixed_schedule? %></h2>
   <% if membership.fixed_schedule? || membership.plus95_override_available? %>
-    <p class="b270-hint">Run default: <%= membership.plan_run.plan_days %> days.</p>
+    <p class="b270-hint">Run default: <%= membership.plan_run.schedule_name || "#{membership.plan_run.plan_days} days" %>.</p>
     <%= render 'bible270/shared/plus95_form', membership: membership, url: admin_reader_plus95_path(@reader) %>
   <% else %>
     <p class="b270-hint">Reader plan length overrides are unavailable until the database migration is installed.</p>

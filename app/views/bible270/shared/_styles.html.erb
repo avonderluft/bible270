@@ -272,7 +272,7 @@
   .b270-emailform--restart{max-width:none}
   .b270-emailform--restart .b270-reminder-optin{justify-self:start;white-space:normal}
   .b270-restart-plan{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;min-width:0}
-  .b270-restart-plan .b270-field{min-width:0}
+  .b270-restart-plan .b270-field{min-width:0;max-width:100%;width:max-content}
   .b270-restart-plan .b270-select{width:auto}
   .b270-name-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:300px}
   .b270-name-fields .b270-field,.b270-name-fields input{min-width:0}
@@ -366,8 +366,11 @@
   .b270 .b270-restart-form .b270-btn,.b270 .b270-revert-form .b270-btn{margin:0;white-space:nowrap}
   .b270-linkbtn{background:none;border:none;padding:0;margin-top:8px;font:inherit;font-size:12.5px;color:var(--oxblood);cursor:pointer;text-decoration:underline}
   .b270-hint{margin:8px 0 0;font-size:12px;color:var(--faint);max-width:111ch}
-  .b270-restart-descriptions{flex:1 1 28ch;min-width:0;margin:0}
-  .b270-restart-descriptions p{margin:0}
+  .b270-restart-descriptions{display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:3px 12px;
+                             flex:1 1 28ch;min-width:0;margin:0;overflow-wrap:anywhere}
+  .b270-restart-descriptions dt{font-weight:600}
+  .b270-restart-descriptions dd{margin:0}
+  .b270-admin-restart-descriptions{flex-basis:100%}
   .b270-theme-hint{white-space:nowrap}
   .b270-tracks{margin-top:16px;display:grid;gap:11px}
   .b270-tm{display:grid;grid-template-columns:130px 1fr auto;align-items:center;gap:12px;font-size:12.5px}

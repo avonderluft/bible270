@@ -51,8 +51,9 @@ if RAILS_LOADED
       profile = "#{mount}/profile"
       get profile
       assert_response :success
-      assert_select '#b270-profile-restart option[value="chronological"]', text: CHOICE
-      assert_select '#b270-restart-descriptions p', text: "#{NAME}: Read the whole Bible in historical order in 1 year."
+      assert_select '#b270-profile-restart option[value="chronological"]', text: 'Chronological (365 days)'
+      assert_select '#b270-restart-descriptions dt', text: 'Chronological:'
+      assert_select '#b270-restart-descriptions dd', text: 'Read the whole Bible in historical order in 1 year.'
 
       post "#{profile}/restart", params: restart_params('chronological')
       assert_response :see_other

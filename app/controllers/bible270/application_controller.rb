@@ -30,7 +30,7 @@ module Bible270
 
     helper_method :current_reader, :signed_in?, :b270_config, :enrollment_closed?,
                   :b270_admin?, :b270_site_admin?, :b270_reader_view?, :b270_admin_view?,
-                  :b270_plan_days, :b270_current_run_days, :b270_schedule, :b270_schedule_key
+                  :b270_plan_days, :b270_current_run_days, :b270_current_run_schedule, :b270_schedule, :b270_schedule_key
 
   private
 
@@ -105,21 +105,20 @@ module Bible270
       current_reader.present?
     end
 
-    # Browse the chosen membership, even if archived. A reader without one
-    # has no personal history and browses the same schedule as a visitor.
-    def b270_plan_days
-      @b270_plan_days ||= if current_reader&.participation
-                            current_reader.plan_days
-                          else
-                            b270_current_run_days
-                          end
-    end
+    # Browse the chosen membership, even if archived. Readers without one
+    # browse the group schedule, just like visitors.
+    def b270_browsing_plan = current_reader&.participation || b270_current_run
 
-    def b270_schedule = current_reader&.schedule || Plan
-    def b270_schedule_key = current_reader&.schedule_key || Participation::DEFAULT_SCHEDULE_KEY
+    def b270_plan_days = @b270_plan_days ||= b270_browsing_plan&.plan_days || Plan::DAYS
+    def b270_schedule = b270_browsing_plan&.schedule || Plan
+    def b270_schedule_key = b270_browsing_plan&.schedule_key || Schedules::DEFAULT_KEY
+    def b270_current_run_days = b270_current_run&.plan_days || Plan::DAYS
+    def b270_current_run_schedule = b270_current_run&.schedule || Plan
 
-    def b270_current_run_days
-      @b270_current_run_days ||= PlanRun.find_by(current: true)&.plan_days || Plan::DAYS
+    def b270_current_run
+      return @b270_current_run if defined?(@b270_current_run)
+
+      @b270_current_run = PlanRun.find_by(current: true)
     end
 
     def b270_admin?

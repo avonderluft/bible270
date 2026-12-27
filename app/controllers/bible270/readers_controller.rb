@@ -40,9 +40,9 @@ module Bible270
         return redirect_to sign_in_path(origin: print_progress_path), alert: 'Please sign in to print your reading checklist.'
       end
 
-      @schedule = @reader.schedule
-      @plan_days = @reader.plan_days
-      @plan_start = @reader.effective_start_date
+      @schedule = b270_schedule
+      @plan_days = b270_plan_days
+      @plan_start = @reader.participation ? @reader.effective_start_date : Setting.run_start_date
       @checked_parts = @reader.checkoffs.where(day: 1..@plan_days).pluck(:day, :track, :part).to_set
       render layout: false, formats: [:html]
     end

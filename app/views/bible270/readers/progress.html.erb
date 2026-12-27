@@ -1,4 +1,4 @@
-<% plan_name = @reader&.schedule_name %>
+<% plan_name = b270_fixed_schedule_name(b270_schedule) if @reader %>
 <% content_for :title, ['My Progress', plan_name, Bible270.config.app_name].compact.join(' — ') %>
 
 <p class="b270-eyebrow">My Progress</p>

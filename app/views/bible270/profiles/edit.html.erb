@@ -152,7 +152,7 @@
   <% if membership.fixed_schedule? || membership.plus95_override_available? %>
     <div class="b270-panel" id="b270-profile-plus95">
       <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{membership.schedule_name})" if membership.fixed_schedule? %></h2>
-      <p class="b270-hint">Run default: <%= membership.plan_run.plan_days %> days. +95 rereads the New Testament, Psalms, and Proverbs.</p>
+      <p class="b270-hint">Run default: <%= membership.plan_run.schedule_name || "#{membership.plan_run.plan_days} days" %>.</p>
       <%= render 'bible270/shared/plus95_form', membership: membership, url: profile_plus95_path %>
     </div>
   <% end %>
@@ -163,32 +163,20 @@
       <p class="b270-hint">Restart today on Day 1 without leaving your group.  Previous progress is kept as history, and all reflections remain.</p>
       <%= form_with url: profile_restart_path, method: :post, class: "b270-emailform b270-emailform--restart" do %>
         <%= hidden_field_tag :expected_participation_id, membership.id %>
-        <% plans = {
-          '270' => ["Bible 270", Bible270::Plan::DAYS, "Read the entire Bible in 9 months."],
-          '365' => ["Plus95", Bible270::Plan::EXTENDED_DAYS, "Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year."]
-        } %>
-        <% membership.fixed_schedule_choices.each do |schedule| %>
-          <% plans[schedule::KEY] = [schedule::NAME, schedule::DAYS, b270_fixed_plan_description(schedule)] %>
-        <% end %>
-        <% choices = restart_choices.map { |key| name, days = plans.fetch(key); ["#{name} (#{days} days)", key] } %>
+        <% plans = b270_plan_options(restart_choices) %>
         <div class="b270-restart-plan">
           <label class="b270-field">
             <span>New plan</span>
             <span class="b270-select-wrap">
-              <%= select_tag :plan_length, options_for_select(choices), include_blank: "Choose a plan", required: true,
+              <%= select_tag :plan_length, options_for_select(b270_plan_select_options(plans)), include_blank: "Choose a plan", required: true,
                     class: "b270-select", aria: { describedby: "b270-restart-descriptions" } %>
             </span>
           </label>
-          <div class="b270-hint b270-restart-descriptions" id="b270-restart-descriptions">
-            <% restart_choices.each do |key| %>
-              <% name, _, description = plans.fetch(key) %>
-              <p><strong><%= name %>:</strong> <%= description %></p>
-            <% end %>
-          </div>
+          <%= render 'bible270/shared/plan_descriptions', plans: plans, id: 'b270-restart-descriptions' %>
         </div>
         <label class="b270-reminder-optin">
           <%= check_box_tag :confirm_restart, "1", false, required: true %>
-          <span>Yes I want to restart my plan now</span>
+          <span>Yes, restart my plan now</span>
         </label>
         <%= submit_tag "Restart my plan", class: "b270-btn" %>
       <% end %>

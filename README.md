@@ -26,7 +26,9 @@ The Old Testament and Revelation 22 finish on day 270 alongside Psalm 1. Daily r
 
 **[Chronological Bible in a Year](https://www.bibleplan.org/plans/chronological)** follows the whole Bible in historical order over 365 days, with one check-off per listed passage.
 
-Use **Profile → Plan length** to choose a plan or follow the run default. Admins can make the same choice on a reader’s Admin page and set the group default to Bible 270 or Plus95. Turning +95 on or off keeps the current attempt. Switching to a different schedule requires confirmation and starts at Day 1 today.
+**[7 day Thematic](https://www.bibleplan.org/plans/365-day-plan)** covers the whole Bible in 365 days, rotating through seven themes. The cycle starts on Day 1 regardless of weekday.
+
+Use **Profile → Plan length** to choose a plan or follow the run default. Admins can make the same choice on a reader’s Admin page. Turning +95 on or off within Bible 270 keeps the current attempt. Switching to a different schedule requires confirmation and starts at Day 1 today.
 
 Use **Profile → Restart your plan** to start again, even on the same plan. Your group stays on its schedule, and old check-offs are kept as history. The public **Reflections** page shares posts across plans with their original passages where known.
 
@@ -149,6 +151,7 @@ Review the [changelog](CHANGELOG.md) before deploying and run **all current migr
 - `20260101000027` stores admin-added Scripture frame texts.
 - `20260101000030` and `20260101000031` add Plus95 defaults and reader overrides.
 - `20260101000032` adds personal restarts; `20260101000033` and `20260101000034` store the chosen schedule and reflection origins.
+- `20260101000035` allows any supported plan to be the group default for a new run.
 
 **Schedule changes do not remap existing day-based check-offs.** Compared with 1.13.3, the current default Psalms/Proverbs assignments differ on days 112–113 and 117–270, including the closing Psalm 1 reading. Review the effect on an active group before upgrading.
 
@@ -301,7 +304,7 @@ The report defaults to active readers, showing completed days, last activity, an
 
 ### Runs and alumni
 
-At the bottom of Admin, enter a start date, choose **Start a new run**, and accept the confirmation prompt. This:
+Under **Admin → Start a new run**, enter a start date, choose a plan, then confirm. The chosen plan is the default for the new run. This:
 
 - Archives the current memberships and freezes their calendars and statistics.
 - Makes all current Admins and Site-admins active in the new run, with zero progress and no personal start date. Previous progress stays in read-only history.
@@ -329,7 +332,7 @@ Admin templates include `bible270/shared/admin_confirmations`, even with custom 
 
 Admins can link existing, active accounts with the same email. Readers only need to sign in on the primary site. New check-offs sync one way from the primary site; **Sync existing progress** copies earlier check-offs. Neither action removes check-offs, changes dates, or copies reflections.
 
-Bible 270 and Plus95 can sync with each other. Extra check-offs stay hidden until +95 is enabled. M’Cheyne and Chronological each require the same schedule on both sites.
+Bible 270 and Plus95 can sync with each other. Extra check-offs stay hidden until +95 is enabled. All other plans require the same schedule on both sites.
 
 Install migration `20260101000028` on every participating installation. Site administrators configure trust in their host initializers; no destination credentials are entered in Admin.
 

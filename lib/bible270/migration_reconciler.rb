@@ -52,6 +52,7 @@ module Bible270
       'AddPersonalAttemptsToBible270Participations' => :check_personal_attempts,
       'AddScheduleKeyToBible270Participations' => :check_participation_schedule,
       'AddOriginToBible270Comments' => :check_comment_origin,
+      'AddScheduleKeyToBible270PlanRuns' => :check_plan_run_schedule,
 
       'CreateActiveStorageTables' => :check_active_storage
     }.freeze
@@ -369,6 +370,11 @@ module Bible270
         missing_column_definitions(:bible270_comments,
                                    schedule_key: { type: :string, null: false, default: 'bible270' },
                                    passage_reference_snapshot: { type: :text, null: true, default: nil, default_function: nil })
+    end
+
+    def check_plan_run_schedule
+      table_missing(:bible270_plan_runs, columns: %i[schedule_key]) +
+        missing_column_definitions(:bible270_plan_runs, schedule_key: { type: :string, null: false, default: 'bible270', default_function: nil })
     end
 
     def check_admin
