@@ -89,7 +89,7 @@ if RAILS_LOADED
       assert_match(%r{width:min\(94vw,112vh\)}, response.body)
       assert_match(%r{color-scheme:only light}, response.body)
       assert_match(%r{forced-color-adjust:none}, response.body)
-      assert_match(%r{100%\{opacity:1;visibility:visible;.*scale\(1\.15\)}, response.body)
+      assert_match(%r{@keyframes b270-dove-radiance}, response.body)
       assert_match(%r{\.b270-completion-dove\{position:absolute;[^\}]*top:50%;left:50%}, response.body)
       assert_match(%r{\.b270-completion\.is-visible\.is-flying\{animation:b270-completion-exit}, response.body)
       refute_match(%r{left:115vw}, response.body)

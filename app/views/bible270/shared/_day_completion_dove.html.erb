@@ -5,16 +5,88 @@
   <defs>
     <radialGradient id="b270-dove-light" cx="50%" cy="43%" r="68%">
       <stop class="b270-dove-light-center" offset="0%" stop-color="#fff" />
-      <stop class="b270-dove-light-middle" offset="58%" stop-color="#fffef8" />
-      <stop class="b270-dove-light-edge" offset="100%" stop-color="#fff9e2" />
+      <stop offset="66%" stop-color="#f6fbff" />
+      <stop offset="100%" stop-color="#e0efff" />
     </radialGradient>
+    <radialGradient id="b270-dove-mist">
+      <stop stop-color="#fff" />
+      <stop offset="45%" stop-color="#f0fbff" stop-opacity=".68" />
+      <stop offset="76%" stop-color="#d8edff" stop-opacity=".19" />
+      <stop offset="100%" stop-color="#abd9ff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="b270-dove-aura">
+      <stop stop-color="#fff" />
+      <stop offset="32%" stop-color="#fff1bd" stop-opacity=".7" />
+      <stop offset="74%" stop-color="#ffe5bb" stop-opacity=".12" />
+      <stop offset="100%" stop-color="#ffe5bb" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="b270-dove-shade">
+      <stop stop-color="#99afce" stop-opacity=".58" />
+      <stop offset="100%" stop-color="#a8bbdb" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="b270-dove-breast" fx="60%" fy="40%">
+      <stop stop-color="#fff" />
+      <stop offset="52%" stop-color="#f8fcff" />
+      <stop offset="80%" stop-color="#dfecfa" stop-opacity=".8" />
+      <stop offset="100%" stop-color="#d2e3f6" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="b270-dove-eye">
+      <stop stop-color="#926e49" />
+      <stop offset="38%" stop-color="#b59569" />
+      <stop offset="100%" stop-color="#f2cc8f" stop-opacity="0" />
+    </radialGradient>
+    <g id="b270-dove-form" class="b270-dove-silhouette">
+      <path id="b270-dove-wing" d="M124 85 Q105 80 90 69 Q88 65 82 63 L84 67
+        C61 60 46 44 34 24 Q33 32 43 47 Q25 35 13 19 Q16 32 38 52 Q21 44 8 32 Q12 46 34 60
+        Q20 56 7 47 Q12 60 33 69 Q17 66 9 62 Q14 72 34 79 Q23 78 15 76 Q19 84 38 88
+        Q25 88 24 87 Q27 94 43 97 Q34 98 33 97 Q38 103 51 105 Q41 106 51 110 Q60 114 66 114
+        Q62 118 77 119 Q78 123 93 122 Q102 125 119 117 Z" />
+      <use href="#b270-dove-wing" transform="translate(136 91) rotate(16) scale(-.96 .86) translate(-124 -85)" />
+      <path d="M111 119 Q94 139 67 148 Q58 153 65 158 Q62 166 72 167 Q70 175 81 175 Q82 182 93 180
+        Q96 187 106 183 Q113 189 121 181 Q131 185 135 177 Q148 179 147 170 Q156 170 153 163 Q136 145 134 123Z" />
+      <path d="M115 86 C126 80 130 65 144 63 Q157 61 157 76 C144 83 157 99 143 117
+        Q132 132 113 143 Q102 143 102 128 Q102 102 115 86Z" />
+      <path id="b270-dove-bill" class="b270-dove-beak" d="M155 73 Q161 76 163 82 Q160 80 153 77Z" />
+    </g>
+    <g id="b270-dove-plumes">
+      <ellipse fill="url(#b270-dove-shade)" cx="94" cy="89" rx="32" ry="17" transform="rotate(28 94 89)" />
+      <path fill="url(#b270-dove-shade)" fill-opacity=".55" d="M37 43 Q71 72 96 77 Q64 66 37 43 M35 51 Q65 74 97 81 Q59 69 35 51
+        M32 60 Q65 79 95 84 Q56 73 32 60 M31 69 Q61 84 92 87 Q64 82 31 69 M31 78 Q64 90 91 91 Q58 88 31 78
+        M36 88 Q61 95 91 94 Q60 93 36 88 M41 97 Q72 100 94 97 Q58 98 41 97 M51 105 Q75 105 95 100 Q76 103 51 105Z" />
+      <ellipse fill="url(#b270-dove-mist)" cx="92" cy="75" rx="34" ry="6" transform="rotate(25 92 75)" />
+      <ellipse fill="url(#b270-dove-mist)" cx="32" cy="52" rx="39" ry="57" transform="rotate(-31 32 52)" opacity=".52" />
+    </g>
   </defs>
-  <g class="b270-dove-silhouette">
-    <path d="M122 94C103 82 87 69 72 53L39 17l11 28-23-23 15 32-23-20 19 30-24-16 22 26-25-12 27 23-24-7 30 19-22-3 31 17c20 11 42 16 59 8 5-9 8-18 10-25Z" />
-    <path d="M138 94c19-12 35-25 50-41l33-36-11 28 23-23-15 32 23-20-19 30 24-16-22 26 25-12-27 23 24-7-30 19 22-3-31 17c-20 11-42 16-59 8-5-9-8-18-10-25Z" />
-    <path d="M148 140c6 7 16 14 24 19 2 2 1 5-2 6-5 2-10-1-14-5 4 8 7 17 4 22-2 3-5 1-7-2l-6-11c3 10 2 19-3 24-2 3-5 1-6-3l-4-15c0 11-3 21-8 24-3 2-5-1-6-5l-1-19c-3 10-6 17-11 20-3 2-5-1-5-5l2-19c-4 8-9 13-14 14-3 1-5-2-4-6l6-18c-5 5-11 7-16 4-3-1-3-4 0-7 7-7 17-13 26-19Z" />
-    <path class="b270-dove-beak" d="M140 80C144 80 148 80.8 151 82 152 82.4 152 83.2 151 83.8 148 85.1 144 85.8 140 85 138.5 83.5 138.5 81.2 140 80Z" />
-    <path d="M108 116c5-10 9-17 14-17-1-11-2-23 4-29 5-4 12-3 15 1 2 3 2 6 1 9 1 1 1 3 0 4-1 5-3 10-5 15 6 3 11 9 15 17-1 15-6 28-16 39-3 4-7 7-10 9-4-2-8-5-11-9-9-11-14-25-11-37 1-1 2-2 4-2Z" />
+  <g fill="url(#b270-dove-aura)">
+    <ellipse cx="128" cy="87" rx="96" ry="98" />
+    <ellipse cx="127" cy="88" rx="110" ry="11" transform="rotate(-37 127 88)" opacity=".48" />
+    <ellipse cx="127" cy="88" rx="104" ry="8" transform="rotate(-74 127 88)" opacity=".38" />
+    <ellipse cx="127" cy="88" rx="92" ry="10" transform="rotate(62 127 88)" opacity=".4" />
   </g>
+  <g fill="url(#b270-dove-mist)">
+    <ellipse cx="62" cy="76" rx="107" ry="58" transform="rotate(34 62 76)" />
+    <ellipse cx="188" cy="98" rx="105" ry="54" transform="rotate(-17 188 98)" />
+    <ellipse cx="110" cy="151" rx="84" ry="63" />
+  </g>
+  <%# Feather the contour in translucent layers without a WebKit filter on the moving SVG. %>
+  <g stroke="#effaff" stroke-linejoin="round">
+    <use href="#b270-dove-form" stroke-width="6" opacity=".08" />
+    <use href="#b270-dove-form" stroke-width="4" opacity=".14" />
+    <use href="#b270-dove-form" stroke-width="2.6" opacity=".22" />
+    <use href="#b270-dove-form" stroke-width="1.4" opacity=".32" />
+    <use href="#b270-dove-form" stroke-width=".6" opacity=".44" />
+  </g>
+  <use href="#b270-dove-form" opacity=".82" />
+  <use href="#b270-dove-plumes" />
+  <use href="#b270-dove-plumes" transform="translate(136 91) rotate(16) scale(-.96 .86) translate(-124 -85)" />
+  <path fill="url(#b270-dove-shade)" fill-opacity=".48" d="M65 158 Q91 150 111 132 Q90 153 65 158 M72 167 Q97 150 112 133 Q93 158 72 167
+    M81 175 Q102 154 113 134 Q102 158 81 175 M93 180 Q112 151 114 135 Q108 162 93 180 M106 183 Q116 150 116 135 Q115 163 106 183
+    M121 181 Q122 155 118 134 Q125 154 121 181 M135 177 Q129 152 120 134 Q132 148 135 177 M147 170 Q136 147 123 133 Q139 147 147 170Z" />
+  <ellipse fill="url(#b270-dove-shade)" cx="117" cy="135" rx="27" ry="19" transform="rotate(-32 117 135)" />
+  <ellipse fill="url(#b270-dove-breast)" cx="126" cy="108" rx="27" ry="44" transform="rotate(31 126 108)" />
+  <ellipse fill="url(#b270-dove-mist)" cx="143" cy="77" rx="19" ry="21" />
+  <use href="#b270-dove-bill" fill="#f4cfb2" opacity=".6" />
+  <circle fill="url(#b270-dove-eye)" cx="150" cy="70" r="2.7" />
+  <circle fill="#fff" cx="149.4" cy="69.4" r=".5" />
 </svg>
 </div>

@@ -8,6 +8,7 @@ const filename = resolve(__dirname, '../../app/views/bible270/shared/_day_comple
 const markup = readFileSync(filename, 'utf8');
 const source = markup.replace(/<%[\s\S]*?%>/g, '').match(/<script\b[^>]*>([\s\S]*?)<\/script>/i)[1];
 const flightClass = 'b270-completion-dove-active';
+const flightFallback = 1600 + 200;
 const storageKey = (id) => `b270-completion-dove:${id}`;
 const words = (count) => Array(count).fill('word').join(' ');
 const expectedHold = (completion) => {
@@ -347,7 +348,7 @@ for (const [count, hold] of [[0, 5500], [10, 5500], [13, 5500], [14, 5500], [15,
         disposed(h);
       } else if (h.dove) {
         flying(h.dove);
-        assert.equal([...h.timers.values()][0].due, 1300 + hold + 1200, 'the flight fallback is unchanged');
+        assert.equal([...h.timers.values()][0].due, 1300 + hold + flightFallback, 'the flight fallback starts after the hold');
         h.animation();
         disposed(h);
       } else finishFade(h);
@@ -435,10 +436,10 @@ for (const type of ['animationend', 'animationcancel']) {
   });
 }
 
-test('missing animation events use the exact 1200ms flight fallback to dispose the whole sequence immediately', () => {
+test('missing animation events dispose the sequence after the full flight and grace period', () => {
   const h = setup();
   startFlight(h);
-  h.advance(1199);
+  h.advance(flightFallback - 1);
   assert.equal(h.dove.isConnected, true);
   flying(h.dove);
   visible(h.root);
@@ -466,7 +467,7 @@ test('unrelated animations, descendant targets, early flight events, and other k
     h.animation(type, h.outside);
   }
   h.key('Tab');
-  h.advance(1199);
+  h.advance(flightFallback - 1);
   assert.equal(h.dove.isConnected, true);
   visible(h.root);
   h.animation();
@@ -509,7 +510,7 @@ test('missing matchMedia uses normal timing and animation rather than throwing',
   flying(h.dove, false);
   h.advance(1);
   flying(h.dove);
-  h.advance(1200);
+  h.advance(flightFallback);
   disposed(h);
 });
 
@@ -526,10 +527,11 @@ test('without a frame, the dove flies on the first rAF and removes the whole roo
   untouched(h);
 });
 
-test('a frameless dove still has the exact 1200ms animation fallback, with no frame fade', () => {
+test('the fallback follows a customized flight duration even without a frame', () => {
   const h = setup({ frame: false });
+  h.dove.getAnimations = () => [{ animationName: 'b270-dove-flight', effect: { getComputedTiming: () => ({ endTime: 2100 }) } }];
   h.paint();
-  h.advance(1199);
+  h.advance(2100 + 199);
   assert.equal(h.root.isConnected, true);
   h.advance(1);
   assert.equal(h.root.isConnected, false);
@@ -871,7 +873,7 @@ for (const phase of ['before rAF', 'holding', 'flying', 'fading']) {
     h.root.remove();
     const effectCount = h.effects.length;
     h.paint();
-    h.advance(expectedDelay(h) + 1200);
+    h.advance(expectedDelay(h) + flightFallback);
     h.animation();
     h.key();
     assert.equal(h.effects.length, effectCount);
@@ -975,23 +977,27 @@ test('completion layout centers, scrolls, preserves theme surfaces and dove stac
       } else {
         const animation = dove.getAnimations().find((animation) => animation.animationName === 'b270-dove-flight');
         const frameAnimation = root.getAnimations().find((animation) => animation.animationName === 'b270-completion-exit');
+        const radiance = doc.getAnimations().find((animation) => animation.animationName === 'b270-dove-radiance');
+        check(!!radiance, `${width}: flight includes the full-screen glow`);
         check(!!animation, `${width}: dove flight animation exists`);
         check(!!frameAnimation, `${width}: shared end-of-flight fade exists`);
         const at = (time) => {
-          for (const flight of [animation, frameAnimation].filter(Boolean)) {
+          for (const flight of [animation, frameAnimation, radiance].filter(Boolean)) {
             flight.pause();
             flight.currentTime = time;
           }
           const opacity = Number(css(root).opacity);
           const transform = new viewport.contentWindow.DOMMatrix(css(dove).transform);
+          const rect = dove.getBoundingClientRect();
           return { frame: Number(css(frame).opacity) * opacity, dove: Number(css(dove).opacity) * opacity,
-            top: dove.getBoundingClientRect().top + dove.getBoundingClientRect().height / 2, scale: Math.hypot(transform.a, transform.b) };
+            glow: Number(viewport.contentWindow.getComputedStyle(root, '::before').opacity),
+            x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, left: rect.left, scale: Math.hypot(transform.a, transform.b) };
         };
         if (animation && frameAnimation) {
           const doveTiming = animation.effect.getComputedTiming();
           const frameTiming = frameAnimation.effect.getComputedTiming();
-          check(doveTiming.duration === 1000, `${width}: dove flight lasts one second`);
-          check(frameTiming.duration === 200 && Math.abs(frameTiming.delay - 800) < 0.01 && css(root).animationTimingFunction === 'ease-in-out', `${width}: shared fade covers the flight's final 200ms`);
+          check(doveTiming.duration === 1600, `${width}: dove flight lasts 1.6 seconds`);
+          check(frameTiming.duration === 400 && Math.abs(frameTiming.delay - 1200) < 0.01, `${width}: shared fade covers the flight's final 400ms`);
           check(Math.abs(frameTiming.endTime - doveTiming.endTime) < 0.01 && frameTiming.fill === 'both', `${width}: frame exit ends with the dove`);
         }
         at(650);
@@ -1002,14 +1008,19 @@ test('completion layout centers, scrolls, preserves theme surfaces and dove stac
         check(dove.contains(doc.elementFromPoint(width / 2, height / 2)), `${width}: the dove paints above the frame at their overlap`);
         dove.style.removeProperty('pointer-events');
         let previous = at(350);
-        for (const time of [450, 600, 700, 800, 850, 900, 950, 990, 999]) {
+        for (const time of [450, 600, 800, 960, 1100, 1200, 1280, 1360, 1440, 1500, 1599]) {
           const sample = at(time);
-          if (time <= 800) check(sample.frame === 1 && sample.dove > 0.7, `${width}/${time}ms: frame stays opaque until the final 200ms`);
+          if (time <= 1200) check(sample.frame === 1 && sample.dove > 0.7, `${width}/${time}ms: frame stays opaque until the final 400ms`);
           else {
             check(sample.frame > 0 && sample.frame < previous.frame, `${width}/${time}ms: frame visibly fades before flight ends`);
             check(sample.dove > 0 && sample.dove < previous.dove && Math.abs(sample.dove - sample.frame) < 0.05, `${width}/${time}ms: dove and frame fade together`);
           }
-          check(sample.top < previous.top && sample.scale > previous.scale, `${width}/${time}ms: dove keeps moving and growing without a final freeze`);
+          check(sample.y < previous.y && sample.scale > previous.scale, `${width}/${time}ms: dove keeps moving and growing without a final freeze`);
+          if (time <= 960) check(Math.abs(sample.x - width / 2) < 1, `${width}/${time}ms: approach stays centered`);
+          else {
+            const angle = Math.atan2(previous.y - sample.y, sample.x - previous.x) * 180 / Math.PI;
+            check(Math.abs(angle - 30) < 2, `${width}/${time}ms: dove exits toward 2 o'clock`);
+          }
           previous = sample;
         }
         const overlay = root.getBoundingClientRect();
@@ -1024,20 +1035,22 @@ test('completion layout centers, scrolls, preserves theme surfaces and dove stac
         at(550);
         const earlyBounds = dove.getBoundingClientRect();
         check(earlyBounds.width < overlay.width && earlyBounds.height < overlay.height, `${width}: the dove remains recognizable throughout the flight`);
-        at(800);
-        check(!coveredByBird(), `${width}: the dove does not create a screen-filling white flash before fading`);
+        check(at(800).glow === 0 && !coveredByBird(), `${width}: approach shows the dove without a flash`);
+        const approach = at(960);
+        check(approach.glow > 0 && approach.glow < 1 && Math.abs(approach.y - height / 2) < 1, `${width}: light builds as the dove reaches the center`);
+        const pass = at(1280);
+        check(pass.glow === 1 && dove.getBoundingClientRect().width > width, `${width}: the dove expands past the viewport as the light peaks`);
         check(css(root).overflow === 'hidden', `${width}: the zoom is clipped to the viewport`);
-        const flightEnd = at(1000);
-        check(!coveredByBird(), `${width}: the finish preserves the dove silhouette instead of flashing white`);
-        check(Math.abs(flightEnd.scale - 1.15) < 0.001, `${width}: dove continues growing through the final fade`);
-        check(flightEnd.frame === 0 && flightEnd.dove === 0 && css(root).visibility === 'hidden', `${width}: frame and dove finish fading together at one second`);
+        const flightEnd = at(1600);
+        check(flightEnd.left >= width && flightEnd.scale > pass.scale, `${width}: the growing dove clears the right edge`);
+        check(flightEnd.frame === 0 && flightEnd.dove === 0 && css(root).visibility === 'hidden', `${width}: the overlay fades away with the dove`);
         if (animation && frameAnimation) {
           // Changing the shared duration must move both endpoints, not leave a fixed frame delay behind.
           root.style.setProperty('--b270-dove-duration', '2.1s');
           root.getAnimations(); // Flush the updated CSS timing before inspecting the existing animation objects.
           const doveTiming = animation.effect.getComputedTiming();
           const frameTiming = frameAnimation.effect.getComputedTiming();
-          check(doveTiming.duration === 2100 && frameTiming.duration === 200 && Math.abs(frameTiming.delay - 1900) < 0.01 && Math.abs(frameTiming.endTime - doveTiming.endTime) < 0.01,
+          check(doveTiming.duration === 2100 && frameTiming.duration === 400 && Math.abs(frameTiming.delay - 1700) < 0.01 && Math.abs(frameTiming.endTime - doveTiming.endTime) < 0.01,
             `${width}: shared fade and dove duration share --b270-dove-duration`);
           root.style.removeProperty('--b270-dove-duration');
         }

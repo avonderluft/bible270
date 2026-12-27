@@ -89,7 +89,9 @@
       state.dove.classList.add("b270-completion-dove-active");
       // animationend is authoritative; the fallback also cleans up when CSS
       // animations are blocked or a browser drops the event.
-      later(state, () => endFlight(state), 1200);
+      const flight = state.dove.getAnimations?.().find((animation) => animation.animationName === "b270-dove-flight");
+      const duration = flight?.effect.getComputedTiming().endTime ?? 1600;
+      later(state, () => endFlight(state), duration + 200);
     }
 
     function initialize(element) {

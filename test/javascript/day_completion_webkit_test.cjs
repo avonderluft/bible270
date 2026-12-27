@@ -104,7 +104,8 @@ test('WebKit renders the real completion dove on mobile and desktop', {
               filter: getComputedStyle(dove).filter, willChange: getComputedStyle(dove).willChange,
               display: getComputedStyle(dove).display, visibility: getComputedStyle(root).visibility,
               opacity: Number(getComputedStyle(root).opacity), fill: getComputedStyle(svg.querySelector('g')).fill,
-              width: rect.width, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
+              width: rect.width, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, offRight: rect.left >= viewport.right,
+              glow: Number(getComputedStyle(root, '::before').opacity),
               centerX: viewport.x + viewport.width / 2, centerY: viewport.y + viewport.height / 2,
               scale: Math.hypot(matrix.a, matrix.b), svgWidth: svg.getBBox().width,
               flight: flight?.effect.getComputedTiming().duration, exit: exit?.effect.getComputedTiming().endTime,
@@ -123,26 +124,35 @@ test('WebKit renders the real completion dove on mobile and desktop', {
             assert.equal(previous.svgFilter, 'none');
             assert.equal(previous.willChange, 'auto');
             assert.equal(previous.layoutAnimation, false);
-            assert.equal(previous.flight, 1000);
-            assert.equal(previous.exit, 1000);
-            assert.equal(previous.fadeDuration, 200);
-            assert.ok(Math.abs(previous.fadeDelay - 800) < 0.01);
+            assert.equal(previous.flight, 1600);
+            assert.equal(previous.exit, 1600);
+            assert.equal(previous.fadeDuration, 400);
+            assert.ok(Math.abs(previous.fadeDelay - 1200) < 0.01);
             assert.match(previous.fill, /b270-dove-light/);
             assert.ok(previous.svgWidth > 200, 'the complete SVG silhouette has nonzero geometry');
-            for (const time of [250, 600, 850, 999]) {
+            for (const time of [250, 600, 960, 1200, 1280, 1400, 1599]) {
               const current = await sample(time);
               assert.ok(current.width > previous.width && current.scale > previous.scale, `dove grows at ${time}ms`);
-              assert.ok(current.y < previous.y, `dove moves toward the center at ${time}ms`);
-              assert.ok(Math.abs(current.x - current.centerX) < 1, `dove remains centered after scrolling at ${time}ms: ${JSON.stringify(current)}`);
-              if (time <= 800) assert.equal(current.opacity, 1);
+              assert.ok(current.y < previous.y, `dove keeps rising at ${time}ms`);
+              if (time <= 960) assert.ok(Math.abs(current.x - current.centerX) < 1, `approach stays centered after scrolling at ${time}ms`);
+              else {
+                const angle = Math.atan2(current.centerY - current.y, current.x - current.centerX) * 180 / Math.PI;
+                assert.ok(Math.abs(angle - 30) < 2, `dove heads toward 2 o'clock at ${time}ms: ${angle} degrees`);
+              }
+              if (time <= 1200) assert.equal(current.opacity, 1);
               else assert.ok(current.opacity > 0 && current.opacity < previous.opacity, 'shared fade has no frozen endpoint');
               previous = current;
             }
-            const beforeFade = await sample(800);
-            assert.ok(!beforeFade.covered && beforeFade.clipped, 'the dove stays recognizable without a screen-filling white flash');
-            assert.equal(beforeFade.opacity, 1);
-            const finishPixels = await renderedPixels(page);
-            assert.ok(finishPixels.white / finishPixels.total < .6, `the finish does not wash the viewport white: ${JSON.stringify(finishPixels)}`);
+            const approach = await sample(800);
+            assert.ok(!approach.covered && approach.clipped && approach.glow === 0, 'the approach shows the dove before the glow');
+            const approachPixels = await renderedPixels(page);
+            assert.ok(approachPixels.white / approachPixels.total < .6, 'the approach does not wash the viewport white');
+            const center = await sample(960);
+            assert.ok(Math.abs(center.y - center.centerY) < 1 && center.glow > 0 && center.glow < 1, 'radiance builds as the dove reaches the center');
+            const pass = await sample(1280);
+            assert.ok(pass.glow === 1 && pass.scale > 2, 'light peaks as the dove passes the viewer');
+            const peak = await renderedPixels(page);
+            assert.ok(peak.bright / peak.total > .65 && peak.white / peak.total < .6, `the glow fills the screen without a white flash: ${JSON.stringify(peak)}`);
             await sample(600);
             const painted = await page.screenshot({ animations: 'allow', scale: 'css' });
             await page.locator('[data-b270-completion-dove] > svg').evaluate((svg) => { svg.style.visibility = 'hidden'; });
@@ -155,13 +165,12 @@ test('WebKit renders the real completion dove on mobile and desktop', {
               assert.ok(midFlight.y > midFlight.centerY && midFlight.y < midFlight.centerY + 110,
                 'mid-flight rise uses the resized mobile viewport');
               assert.ok(Math.abs(midFlight.x - midFlight.centerX) < 1);
-              const resized = await sample(999);
+              const resized = await sample(960);
               assert.ok(Math.abs(resized.y - resized.centerY) < 1 && Math.abs(resized.x - resized.centerX) < 1,
-                `flight finishes centered in the resized viewport: ${JSON.stringify(resized)}`);
+                `flight passes through the resized viewport center: ${JSON.stringify(resized)}`);
             }
-            const end = await sample(1000);
-            assert.ok(Math.abs(end.scale - 1.15) < 0.001, 'the dove keeps growing through the fade');
-            assert.ok(!end.covered, 'the final fade does not become a white flash');
+            const end = await sample(1600);
+            assert.ok(end.scale > pass.scale && end.offRight, 'the dove keeps growing and flies off the upper right');
             assert.equal(end.opacity, 0);
             assert.equal(end.visibility, 'hidden');
           }
