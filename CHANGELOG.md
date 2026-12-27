@@ -6,6 +6,12 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- choose Chronological Bible in a Year, a 365-day reading plan in historical order
+
+## [1.25.0] - 2026-12-26
+
+### Added
+
 - choose the 365-day M’Cheyne plan from Plan length or Restart your plan
 - share reflections across plans without losing their original plan and passages
 
@@ -991,7 +997,8 @@ This is the initial public release.
 
 - Email sign-in requires working Action Mailer delivery in the host application. Set `config.mailer_from`; delivery is inline by default, or set `email_sign_in_deliver_later` when a queue backend is available.
 
-[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.24.0...main
+[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.25.0...main
+[1.25.0]: https://github.com/avonderluft/bible270/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/avonderluft/bible270/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/avonderluft/bible270/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/avonderluft/bible270/compare/v1.21.0...v1.22.0

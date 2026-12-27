@@ -1,8 +1,8 @@
-<% if @schedule == Bible270::Mcheyne %>
-  <% content_for :title, "#{Bible270::Mcheyne::NAME} — #{Bible270.config.app_name}" %>
-  <p class="b270-eyebrow">365-day reading plan</p>
-  <h1><%= Bible270::Mcheyne::NAME %> <em>— read God's whole story</em></h1>
-  <p class="lede">Four passages a day: two in the morning and two in the evening. Check off readings and share reflections along the way.</p>
+<% if (plan_name = b270_fixed_schedule_name(@schedule)) %>
+  <% content_for :title, "#{plan_name} — #{Bible270.config.app_name}" %>
+  <p class="b270-eyebrow"><%= @schedule::DAYS %>-day reading plan</p>
+  <h1><%= plan_name %> <em>— read God's whole story</em></h1>
+  <p class="lede"><% if @schedule == Bible270::Mcheyne %>Four passages a day: two in the morning and two in the evening.<% else %><%= b270_fixed_plan_description(@schedule) %><% end %> Check off readings and share reflections along the way.</p>
 <% else %>
   <% content_for :title, Bible270.config.app_name %>
   <p class="b270-eyebrow"><%= Bible270.config.tagline_for(days: b270_plan_days) %></p>

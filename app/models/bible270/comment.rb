@@ -85,7 +85,8 @@ module Bible270
     def self.schedule_for(key) = Participation.schedule_for(key)
 
     def self.plan_label(key, day)
-      return Mcheyne::NAME if key == Mcheyne::KEY
+      schedule = schedule_for(key)
+      return schedule::NAME unless schedule == Plan
 
       day > Plan::DAYS ? 'Bible 270 +95' : 'Bible 270'
     end
@@ -115,7 +116,7 @@ module Bible270
     def origin_plan_label = self.class.plan_label(origin_schedule_key, day)
     def origin_track_label = origin_schedule.track_info(track)&.fetch(:label)
 
-    # M’Cheyne always carries its key; the old Bible 270 URLs are still useful
+    # Fixed schedules always carry their key; the old Bible 270 URLs are still useful
     # when the destination is known to browse Bible 270 (including +95).
     def discussion_route_options(viewer_schedule_key: nil)
       return {} if origin_schedule_key == LEGACY_SCHEDULE_KEY && viewer_schedule_key == LEGACY_SCHEDULE_KEY

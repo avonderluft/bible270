@@ -69,7 +69,7 @@ module Bible270
       lengths = finished.to_h { |reader| [reader.participation.id, reader.plan_days] }
       completions = completion_details(lengths)
       candidates = remaining.filter_map do |reader|
-        if !reader.mcheyne? && reader.plan_days > Plan::DAYS && @days_completed[reader.id].to_i >= Plan::DAYS
+        if !reader.fixed_schedule? && reader.plan_days > Plan::DAYS && @days_completed[reader.id].to_i >= Plan::DAYS
           reader.participation.id
         end
       end

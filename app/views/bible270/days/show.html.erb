@@ -1,4 +1,4 @@
-<% title_plan = @discussion_only ? @reflection_plan_label : (Bible270::Mcheyne::NAME if @schedule == Bible270::Mcheyne) %>
+<% title_plan = @discussion_only ? @reflection_plan_label : b270_fixed_schedule_name(@schedule) %>
 <% content_for :title, ["Day #{@day}", title_plan, Bible270.config.app_name].compact.join(' — ') %>
 
 <div class="b270-day-page">

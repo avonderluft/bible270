@@ -67,7 +67,7 @@ module Bible270
         [info.fetch(:label), reference] if reference
       end
       @app_name = Bible270.config.app_name
-      @schedule_name = Mcheyne::NAME if @reader.mcheyne?
+      @schedule_name = @reader.schedule_name
       # This opens the signed-in reader’s own reading day, not a reflection-only discussion.
       @day_url = day_url_for(@day)
       @profile_url = profile_url

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <%
-  mcheyne = @reader.mcheyne?
+  fixed_schedule = @reader.fixed_schedule?
   base_days = Bible270::Plan::DAYS
-  plus95 = !mcheyne && @plan_days > base_days
-  title = mcheyne ? "#{Bible270::Mcheyne::NAME} reading checklist" : 'Reading checklist'
-  checklist_class = if mcheyne
-                      'checklist-mcheyne'
+  plus95 = !fixed_schedule && @plan_days > base_days
+  title = fixed_schedule ? "#{@reader.schedule_name} reading checklist" : 'Reading checklist'
+  checklist_class = if fixed_schedule
+                      "checklist-#{@reader.schedule_key}"
                     elsif plus95
                       'checklist-extended'
                     else
@@ -80,7 +80,7 @@
     </div>
     <header class="checklist-heading">
       <h1 id="checklist-title"><%= title %></h1>
-      <p><%= @plan_days %>-day plan for <%= @reader.display_name %><% if @plan_start %><span class="print-only"> · Day 1: <time datetime="<%= @plan_start.iso8601 %>"><%= @plan_start.strftime("%b %-d, %Y") %></time></span><% end %><% if mcheyne %><span class="print-only"> · Two morning readings, then two evening readings</span><% end %></p>
+      <p><%= @plan_days %>-day plan for <%= @reader.display_name %><% if @plan_start %><span class="print-only"> · Day 1: <time datetime="<%= @plan_start.iso8601 %>"><%= @plan_start.strftime("%b %-d, %Y") %></time></span><% end %><% if @reader.mcheyne? %><span class="print-only"> · Two morning readings, then two evening readings</span><% end %></p>
     </header>
 
     <% readings = (1..@plan_days).to_h do |day|

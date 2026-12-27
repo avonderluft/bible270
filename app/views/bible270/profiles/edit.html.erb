@@ -149,9 +149,9 @@
 
 <% unless current_reader.alumni? %>
   <% membership = current_reader.participation %>
-  <% if membership.mcheyne? || membership.plus95_override_available? %>
+  <% if membership.fixed_schedule? || membership.plus95_override_available? %>
     <div class="b270-panel" id="b270-profile-plus95">
-      <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{Bible270::Mcheyne::NAME})" if membership.mcheyne? %></h2>
+      <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{membership.schedule_name})" if membership.fixed_schedule? %></h2>
       <p class="b270-hint">Run default: <%= membership.plan_run.plan_days %> days. +95 rereads the New Testament, Psalms, and Proverbs.</p>
       <%= render 'bible270/shared/plus95_form', membership: membership, url: profile_plus95_path %>
     </div>
@@ -165,9 +165,11 @@
         <%= hidden_field_tag :expected_participation_id, membership.id %>
         <% plans = {
           '270' => ["Bible 270", Bible270::Plan::DAYS, "Read the entire Bible in 9 months."],
-          '365' => ["Plus95", Bible270::Plan::EXTENDED_DAYS, "Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year."],
-          Bible270::Mcheyne::KEY => [Bible270::Mcheyne::NAME, Bible270::Mcheyne::DAYS, "Read the Old Testament once and the New Testament and Psalms twice, in 1 year."]
+          '365' => ["Plus95", Bible270::Plan::EXTENDED_DAYS, "Bible270, then another time through the New Testament, Psalms and Proverbs, in 1 year."]
         } %>
+        <% membership.fixed_schedule_choices.each do |schedule| %>
+          <% plans[schedule::KEY] = [schedule::NAME, schedule::DAYS, b270_fixed_plan_description(schedule)] %>
+        <% end %>
         <% choices = restart_choices.map { |key| name, days = plans.fetch(key); ["#{name} (#{days} days)", key] } %>
         <div class="b270-restart-plan">
           <label class="b270-field">

@@ -35,7 +35,7 @@ if RAILS_LOADED
         assert_select "input[name='expected_participation_id'][type='hidden'][value='#{@old_attempt.id}']"
         assert_select '.b270-restart-plan .b270-select-wrap:not(.b270-select-wrap--full) > select[name="plan_length"][required][aria-describedby="b270-restart-descriptions"]' do |selects|
           values = selects.first.css('option').map { |option| option['value'] }
-          assert_equal ['', '270', '365', 'mcheyne'], values
+          assert_equal ['', '270', '365', 'mcheyne', 'chronological'], values
           assert_select 'option[selected]:not([value=""])', count: 0
         end
         assert_select '.b270-restart-plan #b270-restart-descriptions' do
@@ -143,9 +143,10 @@ if RAILS_LOADED
         assert_response :success
         assert_select restart_form do
           assert_select 'option[value="270"]'
-          assert_select 'option[value="mcheyne"]', count: 0
+          assert_select 'option[value="mcheyne"], option[value="chronological"]', count: 0
         end
         assert_restart_rejected(restart_params('mcheyne'), alert: %r{database})
+        assert_restart_rejected(restart_params('chronological'), alert: %r{database})
       end
     end
 
@@ -246,7 +247,7 @@ if RAILS_LOADED
       end
     end
 
-    def test_missing_plus95_column_only_allows_mcheyne_when_run_defaults_to_365_days
+    def test_missing_plus95_column_only_allows_fixed_schedules_when_run_defaults_to_365_days
       @run.update!(plus95_enabled: true)
       without_participation_columns('plus95_override') do
         sign_in

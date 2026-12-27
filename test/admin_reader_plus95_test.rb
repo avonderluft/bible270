@@ -10,11 +10,12 @@ if RAILS_LOADED
       assert_select "form[action='#{plus95_path}']" do
         assert_select 'input[name="_method"][value="patch"]'
         assert_select "input[type='hidden'][name='participation_id'][value='#{@reader.participation.id}']"
-        assert_select 'select[name="plus95_override"] option', count: 4
+        assert_select 'select[name="plus95_override"] option', count: 5
         assert_select 'option[value="default"][selected]', text: 'Run default'
         assert_select 'option[value="0"]', text: '270 days'
         assert_select 'option[value="1"]', text: '365 days (+95)'
         assert_select 'option[value="mcheyne"]', text: 'M’Cheyne (365 days)'
+        assert_select 'option[value="chronological"]', text: 'Chronological Bible in a Year (365 days)'
       end
       assert_select '#b270-reader-plus95 h2', text: 'Plan length: 270 days'
 

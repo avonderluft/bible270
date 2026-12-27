@@ -226,6 +226,21 @@ if RAILS_LOADED
       assert_equal "Open day #{day}", html.at_css("a[href='#{day_url}']")&.text
     end
 
+    def test_chronological_reminder_uses_the_personal_schedule_on_its_final_day
+      reader = create_reader(day: nil)
+      Bible270::Setting.set_run_start_date!(@on - 6)
+      Bible270.stub(:today, @on - 364) do
+        reader.restart_personal_plan!('chronological', expected_participation_id: reader.participation.id)
+      end
+
+      assert_equal 1, Bible270::DailyReminders.deliver(at: @at)
+      mail = ActionMailer::Base.deliveries.last
+      assert_match(%r{day 365}i, mail.subject)
+      assert_includes mail.text_part.body.decoded, 'Chronological Bible in a Year'
+      assert_includes mail.text_part.body.decoded, 'Reading: Revelation 19-22'
+      assert_includes mail.text_part.body.decoded, '/day/365'
+    end
+
     def test_reminds_for_partial_day_365_skips_complete_day_365_and_stops_after_the_end
       day = Bible270::Plan::EXTENDED_DAYS
       partial = create_reader(day: day)

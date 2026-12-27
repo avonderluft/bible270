@@ -7,6 +7,7 @@
          else
            Bible270::Plan.date_for(day, Bible270::Setting.run_start_date, days: b270_plan_days)
          end
+  plan_name = b270_fixed_schedule_name(schedule)
   total_parts = schedule.total_parts(day)
   complete = reader&.day_complete?(day)
   completion_data = just_completed ? { b270_day_just_completed: true, b270_day: day } : {}
@@ -20,7 +21,7 @@
             "aria-label": "Previous day unavailable" %>
     <% end %>
     <div class="b270-dayhead">
-      <div class="k"><%= "#{Bible270::Mcheyne::NAME} · " if schedule == Bible270::Mcheyne %>Day <%= day %><% if complete %><span class="b270-badge">Complete</span><% end %></div>
+      <div class="k"><%= "#{plan_name} · " if plan_name %>Day <%= day %><% if complete %><span class="b270-badge">Complete</span><% end %></div>
       <% if date %>
         <div class="date">
           <%= date.strftime("%A, %B %-d, %Y") %>
@@ -45,7 +46,7 @@
          <%= tag.attributes(data: completion_data) %>>
       <div>
         <strong>Day <%= day %> complete</strong>
-        <span>All <%= total_parts %> portions are checked off.</span>
+        <span><%= total_parts == 1 ? 'The reading is checked off.' : "All #{total_parts} portions are checked off." %></span>
       </div>
       <% if next_day %>
         <%= link_to "Continue to Day #{next_day} →", day_path(next_day), class: "b270-btn" %>

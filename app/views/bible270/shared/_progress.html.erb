@@ -31,7 +31,7 @@
     <div class="b270-bignum">
       <span class="n"><%= panel_reader.days_completed %></span>
       <span class="of">
-        of <%= panel_reader.plan_days %> days complete<%= " · #{Bible270::Mcheyne::NAME}" if panel_reader.mcheyne? %><% if panel_start_date %>
+        of <%= panel_reader.plan_days %> days complete<%= " · #{panel_reader.schedule_name}" if panel_reader.fixed_schedule? %><% if panel_start_date %>
           · plan <% if panel_start_date == Bible270.today %>starts today<% elsif panel_start_date > Bible270.today %>starts on <%= panel_start_date.strftime("%b %-d, %Y") %><% else %>started on <%= panel_start_date.strftime("%b %-d, %Y") %><% end %>
         <% end %>
       </span>
@@ -43,7 +43,7 @@
     <div class="b270-progress-actions">
       <% if panel_behind %>
         <%= link_to "Catch up from Day #{panel_start_day} →", day_path(panel_start_day), class: "b270-btn" %>
-        <% today_label = panel_reader.mcheyne? ? "Go to today (Day #{panel_today_day})" : "Read with the community — Day #{panel_today_day}" %>
+        <% today_label = panel_reader.fixed_schedule? ? "Go to today (Day #{panel_today_day})" : "Read with the community — Day #{panel_today_day}" %>
         <%= link_to today_label, day_path(panel_today_day), class: "b270-todaylink" %>
       <% else %>
         <%= link_to "#{day_verb} reading — Day #{panel_start_day} →", day_path(panel_start_day), class: "b270-btn" %>

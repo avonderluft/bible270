@@ -9,9 +9,9 @@ module Bible270
     class PersonalRestartUnavailable < StandardError; end
     class PlanChangeConfirmationRequired < StandardError; end
 
-    DEFAULT_SCHEDULE_KEY = 'bible270'
-    SCHEDULE_KEYS = [DEFAULT_SCHEDULE_KEY, Mcheyne::KEY].freeze
-    RESTART_CHOICES = ['270', '365', Mcheyne::KEY].freeze
+    DEFAULT_SCHEDULE_KEY = Schedules::DEFAULT_KEY
+    SCHEDULE_KEYS = Schedules::ALL.keys.freeze
+    RESTART_CHOICES = ['270', '365', *Schedules::FIXED.keys].freeze
     PLUS95_CHOICES = { 'default' => nil, '0' => false, '1' => true }.freeze
 
     belongs_to :reader, class_name: 'Bible270::Reader', inverse_of: :participations
@@ -60,25 +60,29 @@ module Bible270
 
     def self.for_schedule(schedule)
       if column_names.include?('schedule_key')
-        where(schedule_key: schedule == Mcheyne ? Mcheyne::KEY : DEFAULT_SCHEDULE_KEY)
+        where(schedule_key: Schedules::ALL.key(schedule))
       else
         schedule == Plan ? all : none
       end
     end
 
-    def self.schedule_for(key) = key == Mcheyne::KEY ? Mcheyne : Plan
+    def self.schedule_for(key) = Schedules::ALL.fetch(key, Plan)
 
     def schedule_key = (self[:schedule_key] if has_attribute?(:schedule_key)) || DEFAULT_SCHEDULE_KEY
     def schedule = self.class.schedule_for(schedule_key)
     def mcheyne? = schedule_key == Mcheyne::KEY
-    def plus95_override_available? = !mcheyne? && has_attribute?(:plus95_override)
+    def fixed_schedule? = Schedules::FIXED.key?(schedule_key)
+    def schedule_name = fixed_schedule? ? schedule::NAME : nil
+    def plus95_override_available? = !fixed_schedule? && has_attribute?(:plus95_override)
 
     def personal_restart_available? = has_attribute?(:attempt) && has_attribute?(:personal_restart)
 
     def personal_restart? = personal_restart_available? && self[:personal_restart]
 
-    def mcheyne_restart_available?
-      personal_restart_available? && has_attribute?(:schedule_key) && Comment.origin_columns?
+    def fixed_schedule_choices
+      return [] unless personal_restart_available? && has_attribute?(:schedule_key) && Comment.origin_columns?
+
+      Schedules::FIXED.values
     end
 
     def personal_restart_choices
@@ -90,8 +94,7 @@ module Bible270
       elsif !plan_run.plus95_enabled?
         choices << '270'
       end
-      choices << Mcheyne::KEY if mcheyne_restart_available?
-      choices
+      choices + fixed_schedule_choices.map { |plan| plan::KEY }
     end
 
     def personal_start_date
@@ -99,7 +102,7 @@ module Bible270
     end
 
     def plan_days
-      return Mcheyne::DAYS if mcheyne?
+      return schedule::DAYS if fixed_schedule?
 
       override = self[:plus95_override] if plus95_override_available?
       return plan_run.plan_days if override.nil?
@@ -119,7 +122,7 @@ module Bible270
         next unless date
 
         runs = (readers[membership.reader_id] ||= Hash.new { |lengths, days| lengths[days] = [] })
-        runs[membership.mcheyne? ? Mcheyne::NAME : membership.plan_days] << date
+        runs[membership.schedule_name || membership.plan_days] << date
       end
     end
 

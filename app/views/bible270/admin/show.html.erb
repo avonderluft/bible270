@@ -135,8 +135,8 @@
 <% unless @reader.alumni? %>
 <div class="b270-panel" id="b270-reader-plus95">
   <% membership = @reader.participation %>
-  <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{Bible270::Mcheyne::NAME})" if membership.mcheyne? %></h2>
-  <% if membership.mcheyne? || membership.plus95_override_available? %>
+  <h2 class="b270-subhead">Plan length: <%= membership.plan_days %> days<%= " (#{membership.schedule_name})" if membership.fixed_schedule? %></h2>
+  <% if membership.fixed_schedule? || membership.plus95_override_available? %>
     <p class="b270-hint">Run default: <%= membership.plan_run.plan_days %> days.</p>
     <%= render 'bible270/shared/plus95_form', membership: membership, url: admin_reader_plus95_path(@reader) %>
   <% else %>
@@ -274,7 +274,7 @@
         <% @past_participations.each do |participation| %>
           <tr>
             <td>Run <%= participation.plan_run.id %><% if participation.plan_run.reverted_at %> (reverted)<% end %></td>
-            <td><%= participation.mcheyne? ? Bible270::Mcheyne::NAME : (participation.plan_days == Bible270::Plan::EXTENDED_DAYS ? 'Plus95' : 'Bible 270') %></td>
+            <td><%= participation.schedule_name || (participation.plan_days == Bible270::Plan::EXTENDED_DAYS ? 'Plus95' : 'Bible 270') %></td>
             <td><%= participation.frozen_start_date ? participation.frozen_start_date.strftime('%b %-d, %Y') : 'Undated' %></td>
             <td><%= participation.frozen_start_date ? Bible270::Plan.end_date_for(participation.frozen_start_date, days: participation.plan_days).strftime('%b %-d, %Y') : 'Undated' %></td>
             <td><%= participation.archived_on ? participation.archived_on.strftime('%b %-d, %Y') : '—' %></td>

@@ -29,10 +29,13 @@ module Bible270
       plus95 = where(day: (Plan::DAYS + 1)..Plan::EXTENDED_DAYS, track: Plan::PLUS95_TRACKS.keys,
                      participation_id: Participation.with_plus95.select(:id))
       if Participation.column_names.include?('schedule_key')
-        mcheyne_ids = Participation.for_schedule(Mcheyne).select(:id)
-        base.where.not(participation_id: mcheyne_ids).or(plus95).or(
-          where(day: 1..Mcheyne::DAYS, track: Mcheyne::TRACKS.keys, part: 0..1, participation_id: mcheyne_ids)
-        )
+        legacy = base.where(participation_id: Participation.for_schedule(Plan).select(:id)).or(plus95)
+        Schedules::CHECKOFF_GROUPS.reduce(legacy) do |readings, (schedule, groups)|
+          fixed = groups.reduce(none) do |parts, (track, indexes, days)|
+            parts.or(where(track: track, part: indexes, day: days))
+          end
+          readings.or(fixed.where(participation_id: Participation.for_schedule(schedule).select(:id)))
+        end
       else
         base.or(plus95)
       end
@@ -118,7 +121,7 @@ module Bible270
     def self.recent_activity_day_counts(checkoffs)
       return {} if checkoffs.empty?
 
-      where(participation_id: checkoffs.map(&:participation_id), day: checkoffs.map(&:day))
+      within_run_schedule.where(participation_id: checkoffs.map(&:participation_id), day: checkoffs.map(&:day))
         .group(:reader_id, :day).count
     end
     private_class_method :recent_activity_day_counts

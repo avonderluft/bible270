@@ -97,7 +97,7 @@ module Bible270
       if params.key?(:participation_id)
         params[:participation_id].to_s != current_reader.participation&.id.to_s
       else
-        requested_plan.nil? && b270_schedule == Mcheyne
+        requested_plan.nil? && b270_schedule != Plan
       end
     end
 

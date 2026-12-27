@@ -3,10 +3,10 @@
   t = b270_track(track, schedule: schedule)
   ref = readings[track]
   parts = schedule.parts_for(day, track)
-  mcheyne = schedule == Bible270::Mcheyne
+  fixed_schedule = schedule != Bible270::Plan
   version = b270_bible_version
-  version_per_passage = mcheyne && Bible270::Translations.original_languages?(version)
-  part_label = if mcheyne
+  version_per_passage = fixed_schedule && Bible270::Translations.original_languages?(version)
+  part_label = if fixed_schedule
                  'passages'
                elsif day > Bible270::Plan::DAYS
                  'parts'
@@ -16,10 +16,11 @@
   read_parts = signed_in? ? current_reader.read_parts_for(day, track) : []
   done = ref.present? && read_parts.size >= parts.size
   can_check_off = signed_in? && !current_reader.alumni?
+  checked_style = "background:#{t[:color]};border-color:#{t[:color]}" if fixed_schedule
 %>
 <% if ref %>
   <div class="b270-reading <%= track %> <%= 'multi' if parts.size > 1 %> <%= 'done' if done %>"
-       id="reading_<%= day %>_<%= track %>" <%= tag.attributes(style: "border-left-color:#{t[:color]}") if mcheyne %>>
+       id="reading_<%= day %>_<%= track %>" <%= tag.attributes(style: "border-left-color:#{t[:color]}") if fixed_schedule %>>
     <%# The multi layout lines up each passage's box with the single-box tracks. %>
     <% if parts.size > 1 %>
       <div class="b270-rbody">
@@ -27,7 +28,7 @@
         <ul class="b270-parts">
           <% parts.each_with_index do |part_ref, index| %>
             <% part_done = read_parts.include?(index) %>
-            <% check_style = mcheyne && part_done ? "background:#{t[:color]};border-color:#{t[:color]}" : nil %>
+            <% check_style = part_done ? checked_style : nil %>
             <li class="b270-part <%= 'done' if part_done %>">
               <% if can_check_off %>
                 <%= button_to toggle_checkoff_part_path(day, track, index), class: "b270-toggle",
@@ -54,6 +55,8 @@
         </div>
       </div>
     <% else %>
+      <% check_style = done ? checked_style : nil %>
+      <% check_label = fixed_schedule ? parts.first : t[:label] %>
       <% if can_check_off %>
         <%= button_to toggle_checkoff_part_path(day, track, 0), class: "b270-toggle",
               params: { checked: done ? "0" : "1", participation_id: current_reader.participation.id },
@@ -61,15 +64,15 @@
                               b270_pending: "Saving reading…",
                               b270_success: (done ? "Reading marked unread." : "Reading marked read."),
                               b270_failure: "Couldn’t update that reading. Try again." } },
-              aria: { label: (done ? "Mark #{t[:label]} unread" : "Mark #{t[:label]} read") } do %>
-          <span class="b270-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              aria: { label: (done ? "Mark #{check_label} unread" : "Mark #{check_label} read") } do %>
+          <span class="b270-check" <%= tag.attributes(style: check_style) %>><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
         <% end %>
       <% else %>
-        <span class="b270-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+        <span class="b270-check" <%= tag.attributes(style: check_style) %>><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
       <% end %>
       <div class="b270-rbody">
         <div class="b270-cat"><%= t[:label] %></div>
-        <div class="b270-ref"><%= b270_passage_link parts.first %> <%= b270_version_tag(track: track) %></div>
+        <div class="b270-ref"><%= b270_passage_link parts.first %> <%= b270_version_tag(version, track: track, reference: (parts.first if version_per_passage)) %></div>
       </div>
     <% end %>
   </div>

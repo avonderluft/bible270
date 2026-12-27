@@ -525,14 +525,15 @@ module Bible270
     end
 
     def update_plan_length!(choice, expected_participation_id:, confirmed: false)
-      mcheyne = choice == Mcheyne::KEY
-      override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength unless mcheyne }
+      fixed = Schedules::FIXED.key?(choice)
+      target_key = fixed ? choice : Schedules::DEFAULT_KEY
+      override = Participation::PLUS95_CHOICES.fetch(choice) { raise Participation::InvalidPlanLength unless fixed }
       membership = with_current_participation_lock(expected_participation_id) do |previous|
-        if mcheyne == previous.mcheyne?
-          save_plus95_override!(previous, override) unless mcheyne
+        if target_key == previous.schedule_key
+          save_plus95_override!(previous, override) unless fixed
           previous
         else
-          switch_schedule!(previous, mcheyne: mcheyne, override: override, confirmed: confirmed)
+          switch_schedule!(previous, target_key, override: override, confirmed: confirmed)
         end
       end
       reload_progress
@@ -548,16 +549,18 @@ module Bible270
     end
 
     def save_plus95_override!(membership, override)
-      raise Participation::InvalidPlanLength if membership.mcheyne?
+      raise Participation::InvalidPlanLength if membership.fixed_schedule?
       raise PlanRun::Plus95Unavailable unless membership.plus95_override_available?
 
       membership.update!(plus95_override: override)
     end
 
-    def switch_schedule!(previous, mcheyne:, override:, confirmed:)
-      extended = override.nil? ? previous.plan_run.plus95_enabled? : override
-      choice = extended ? '365' : '270'
-      choice = Mcheyne::KEY if mcheyne
+    def switch_schedule!(previous, target_key, override:, confirmed:)
+      choice = target_key
+      if target_key == Schedules::DEFAULT_KEY
+        extended = override.nil? ? previous.plan_run.plus95_enabled? : override
+        choice = extended ? '365' : '270'
+      end
       raise Participation::PersonalRestartUnavailable unless previous.personal_restart_choices.include?(choice)
       raise Participation::PlanChangeConfirmationRequired unless confirmed
 
@@ -574,8 +577,8 @@ module Bible270
       update_columns(started_on: today)
       attributes = { plan_run: previous.plan_run, joined_at: Time.current, started_on: today,
                      attempt: previous.attempt + 1, personal_restart: true }
-      if choice == Mcheyne::KEY
-        attributes[:schedule_key] = Mcheyne::KEY
+      if Schedules::FIXED.key?(choice)
+        attributes[:schedule_key] = choice
       elsif previous.has_attribute?(:plus95_override)
         attributes[:plus95_override] = plus95_override
       end
@@ -650,6 +653,8 @@ module Bible270
     def schedule_key = participation&.schedule_key || Participation::DEFAULT_SCHEDULE_KEY
     def schedule = participation&.schedule || Plan
     def mcheyne? = schedule_key == Mcheyne::KEY
+    def fixed_schedule? = participation&.fixed_schedule? || false
+    def schedule_name = participation&.schedule_name
     def plan_days = participation&.plan_days || Plan::DAYS
 
     def valid_plan_day?(day) = Plan.valid_day?(day, days: plan_days)
@@ -695,7 +700,7 @@ module Bible270
     def read_parts_for(day, track)
       return [] unless valid_plan_day?(day)
 
-      checkoffs.where(day: day, track: track.to_s).pluck(:part)
+      checkoffs.where(day: day, track: track.to_s, part: 0...schedule.part_count(day, track)).pluck(:part)
     end
 
     def read?(day, track, part = nil)
@@ -723,7 +728,7 @@ module Bible270
     # Days on which this track is *finished*. Counting rows would count chapters
     # now that an Old Testament reading has one per chapter.
     def days_read_in(track)
-      checkoffs.where(track: track.to_s, day: 1..plan_days).group(:day).count
+      checkoffs.within_run_schedule.where(track: track.to_s, day: 1..plan_days).group(:day).count
         .count { |day, done| done >= schedule.part_count(day, track) }
     end
 

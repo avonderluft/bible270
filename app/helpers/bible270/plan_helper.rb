@@ -4,8 +4,21 @@ module Bible270
   module PlanHelper
     PASSAGE_LINK_TARGET = 'bible270_scripture'
 
+    FIXED_PLAN_DESCRIPTIONS = {
+      'mcheyne' => 'Read the Old Testament once and the New Testament and Psalms twice, in 1 year.',
+      'chronological' => 'Read the whole Bible in historical order in 1 year.'
+    }.freeze
+
     def b270_track(track, schedule: Plan)
       schedule.track_info(track)
+    end
+
+    def b270_fixed_schedule_name(schedule)
+      schedule::NAME unless schedule == Plan
+    end
+
+    def b270_fixed_plan_description(schedule)
+      FIXED_PLAN_DESCRIPTIONS[schedule::KEY]
     end
 
     # Path that begins the OmniAuth request phase. Must be POSTed to: OmniAuth
@@ -141,8 +154,7 @@ module Bible270
       link_to reference, b270_passage_url(reference), options
     end
 
-    # Small grey "(NKJV)" after a reading, so it's clear which translation the
-    # M’Cheyne tracks can contain both testaments, so use the passage itself
+    # Fixed-plan tracks can contain both testaments, so use the passage itself
     # rather than its track to label an original-language link.
     def b270_version_tag(version = nil, track: nil, reference: nil)
       label = version || b270_bible_version

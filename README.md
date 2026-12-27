@@ -20,13 +20,15 @@ By default, psalms of 25 verses or fewer stay whole. Longer chapters use selecte
 
 The Old Testament and Revelation 22 finish on day 270 alongside Psalm 1. Daily readings average 115 verses (range 76–166).
 
-**Plus95** adds days 271–365 without changing the first 270 days. Each day has three portions: **Gospels & Acts**, **Epistles & Revelation**, and **Psalms & Proverbs**. Wisdom resumes at Psalm 2 after day 270’s Psalm 1. Readings average 119 verses per day (range 109–131), mostly in whole chapters. Set the run default under **Admin → Plan length** or when starting a run. Use **Profile → Plan length** to follow the run default or choose Bible 270, Plus95, or M’Cheyne. Admins can do the same on the reader’s Admin page. Switching to or from M’Cheyne starts a new attempt after confirmation. The standard overview tagline follows the effective length; custom taglines stay unchanged. Turning +95 off hides the extra readings and check-offs without deleting them. Reflections stay visible and open to replies.
+**Plus95** adds days 271–365 without changing the first 270 days. Each day has three portions: **Gospels & Acts**, **Epistles & Revelation**, and **Psalms & Proverbs**. Wisdom resumes at Psalm 2 after day 270’s Psalm 1. Readings average 119 verses per day (range 109–131), mostly in whole chapters. Set the run default under **Admin → Plan length** or when starting a run. Use **Profile → Plan length** to follow the run default or choose a plan. Admins can do the same on the reader’s Admin page. Changing between different schedules starts a new attempt after confirmation. The standard overview tagline follows the effective length; custom taglines stay unchanged. Turning +95 off hides the extra readings and check-offs without deleting them. Reflections stay visible and open to replies.
 
 `Bible270::Plan` generates the schedule from `Bible270::Versification`, not the database. **Progress and reflections are public.**
 
 **[M’Cheyne](https://www.bibleplan.org/plans/mcheyne)** is a separate 365-day plan with two morning and two evening readings each day. It covers the Old Testament once and the New Testament and Psalms twice.
 
-Use **Profile → Restart your plan** to choose Bible 270, Plus95, or M’Cheyne and make today Day 1. Your group stays on its schedule and your old check-offs are kept as history. The shared **Reflections** page shows posts from all plans with their original passages. If you sync progress, ask an admin to relink after restarting. M’Cheyne syncs only to the same M’Cheyne schedule, not to Plus95.
+**[Chronological Bible in a Year](https://www.bibleplan.org/plans/chronological)** follows the whole Bible in historical order over 365 days, with one check-off per listed passage.
+
+Use **Profile → Restart your plan** to choose any plan and make today Day 1. Your group stays on its schedule and your old check-offs are kept as history. The shared **Reflections** page shows posts from all plans with their original passages. If you sync progress, ask an admin to relink after restarting. M’Cheyne and Chronological sync only to the same schedule on another site.
 
 Use **My Progress → Print checklist** for a compact black-and-white copy of your plan, with a box for each passage.
 

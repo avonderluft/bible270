@@ -3,8 +3,8 @@
 <% if membership.has_attribute?(:plus95_override) %>
   <% choices = [['Run default', 'default'], ['270 days', '0'], ['365 days (+95)', '1']] %>
 <% end %>
-<% if membership.mcheyne? || membership.mcheyne_restart_available? %>
-  <% choices << ["#{Bible270::Mcheyne::NAME} (365 days)", Bible270::Mcheyne::KEY] %>
+<% membership.fixed_schedule_choices.each do |schedule| %>
+  <% choices << ["#{schedule::NAME} (#{schedule::DAYS} days)", schedule::KEY] %>
 <% end %>
 <% pending = flash[:b270_plan_change] %>
 <% confirmation = choices.find { |_, value| value == pending['choice'] } if pending && pending['participation_id'].to_s == membership.id.to_s %>
@@ -20,7 +20,7 @@
     <label class="b270-field">
       <span>Plan length</span>
       <span class="b270-select-wrap">
-        <% selected = membership.mcheyne? ? Bible270::Mcheyne::KEY : Bible270::Participation::PLUS95_CHOICES.key(membership.plus95_override) %>
+        <% selected = membership.fixed_schedule? ? membership.schedule_key : Bible270::Participation::PLUS95_CHOICES.key(membership.plus95_override) %>
         <%= select_tag :plus95_override, options_for_select(choices, selected), class: 'b270-select' %>
       </span>
     </label>

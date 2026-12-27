@@ -17,16 +17,16 @@
           <div class="name"><%= link_to r.display_name, reader_path(r), style: "text-decoration:none" %></div>
           <div class="sub">joined <%= Bible270.local_time(r.created_at).strftime("%b %-d %Y") %></div>
           <% if @days_completed %>
-            <% mcheyne = r.mcheyne? %>
+            <% schedule_name = r.schedule_name %>
             <% completed = @days_completed[r.id].to_i %>
             <% today_day = @reader_today_days[r.id] %>
             <% days = r.plan_days %>
-            <% plan_label = mcheyne ? Bible270::Mcheyne::NAME : ('Bible 270 +95' if days > Bible270::Plan::DAYS) %>
+            <% plan_label = schedule_name || ('Bible 270 +95' if days > Bible270::Plan::DAYS) %>
             <% if plan_label %><div class="sub b270-community-plan"><%= plan_label %></div><% end %>
             <div class="b270-reader-progress">
               <div class="b270-bar" role="progressbar" aria-label="<%= r.display_name %>: reading progress"
                    aria-valuemin="0" aria-valuemax="<%= days %>" aria-valuenow="<%= completed %>"
-                   aria-valuetext="<%= completed %> of <%= days %> days complete<%= " in #{plan_label}" if mcheyne %><%= "; today is day #{today_day}" if today_day %>"
+                   aria-valuetext="<%= completed %> of <%= days %> days complete<%= " in #{schedule_name}" if schedule_name %><%= "; today is day #{today_day}" if today_day %>"
                    title="<%= "Today: day #{today_day} of #{days}" if today_day %>">
                 <i style="width:<%= completed.fdiv(days) * 100 %>%"></i>
                 <% if today_day %>
@@ -43,7 +43,7 @@
             </div>
             <% finished_days, finished_on = @completions[r.participation.id] %>
             <% if finished_on %>
-              <div class="sub b270-community-completion">Completed <%= finished_days %> days<%= " of #{plan_label}" if mcheyne %> · <%= time_tag(finished_on, format: '%b %-d, %Y') %></div>
+              <div class="sub b270-community-completion">Completed <%= finished_days %> days<%= " of #{schedule_name}" if schedule_name %> · <%= time_tag(finished_on, format: '%b %-d, %Y') %></div>
             <% end %>
             <% if @show_admin_progress %>
               <div class="sub b270-community-status"><%= r.progress_status(completed_days: completed) %></div>
