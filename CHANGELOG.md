@@ -4,6 +4,10 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Fixed
+
+- keep the full reading width on compact screens by moving theme details below the content
+
 ## [1.28.0] - 2026-12-27
 
 ### Added

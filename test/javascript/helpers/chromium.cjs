@@ -3,7 +3,7 @@ const { mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-async function evaluateInChromium(browser, expression, { timeout = 20000, focus = true } = {}) {
+async function evaluateInChromium(browser, expression, { timeout = 20000, focus = true, mediaFeatures } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'b270-chromium-'));
   const pending = new Map();
   let child, deadline, exitPromise, exited = false, closing = false;
@@ -84,6 +84,7 @@ async function evaluateInChromium(browser, expression, { timeout = 20000, focus 
       const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
       await send('Emulation.setFocusEmulationEnabled', { enabled: focus }, sessionId);
+      if (mediaFeatures) await send('Emulation.setEmulatedMedia', { features: mediaFeatures }, sessionId);
       const evaluation = await send('Runtime.evaluate', {
         expression, returnByValue: true, awaitPromise: true
       }, sessionId);

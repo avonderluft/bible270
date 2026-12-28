@@ -467,7 +467,7 @@ Choose **Papyrus**, **Meadow**, or **Ocean** for light themes; **Cedar**, **Fore
 
 Signed-in readers can choose a theme beside the app title or under **Profile → Theme**. Header, Profile, and Admin selections save immediately with JavaScript; without it, use Save. Older installations need migration `20260101000023`; see [Upgrading](#upgrading).
 
-Each theme hides a Scripture in its scenery. Hover over, tap, or use Enter on a theme detail to reveal it. The hidden passages use the [same catalog and Admin controls](#scripture-frame) as other frames.
+Each theme hides a Scripture. Hover over, tap, or use Enter on a theme detail to reveal it. On compact screens, the seal, flower, shell, and pool sit below the content. Hidden passages use the [same catalog and Admin controls](#scripture-frame) as other frames.
 
 ![Papyrus](images/papyrus.png "Papyrus")
 ![Meadow](images/meadow.png "Meadow")

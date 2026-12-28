@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
+const { evaluateInChromium } = require('./helpers/chromium.cjs');
 
 const filename = resolve(__dirname, '../../app/views/bible270/shared/_day_completion_ui.html.erb');
 const markup = readFileSync(filename, 'utf8');
@@ -892,7 +893,7 @@ for (const phase of ['before rAF', 'holding', 'flying', 'fading']) {
   });
 }
 
-test('completion layout centers, scrolls, preserves theme surfaces and dove stacking, and fades both together without a final freeze (optional Chromium)', { timeout: 60000 }, (t) => {
+test('completion layout centers, scrolls, preserves theme surfaces and dove stacking, and fades both together without a final freeze (optional Chromium)', { timeout: 60000 }, async (t) => {
   const { spawnSync } = require('node:child_process');
   const browser = process.env.CHROME_BIN || 'chromium';
   const probe = spawnSync(browser, ['--version'], { timeout: 15000, encoding: 'utf8' });
@@ -1069,30 +1070,13 @@ test('completion layout centers, scrolls, preserves theme surfaces and dove stac
       viewport.remove();
     }
     check(surfaces.size === 6, 'all six themes retain distinct mat backgrounds');
-    const result = document.createElement('pre');
-    result.id = 'result';
-    result.textContent = JSON.stringify({ failures, reduced });
-    document.body.append(result);
+    return { failures, reduced };
   };
-  const page = `<!doctype html><html><body><script>try {
-    (${browserCheck.toString()})(${JSON.stringify(styles)},${JSON.stringify(figure)},${JSON.stringify(doveMarkup)});
-  } catch (error) {
-    const result = document.createElement('pre');
-    result.id = 'result';
-    result.textContent = JSON.stringify({ error: error.stack || String(error) });
-    document.body.append(result);
-  }</script></body></html>`;
+  const expression = `(${browserCheck.toString()})(${JSON.stringify(styles)},${JSON.stringify(figure)},${JSON.stringify(doveMarkup)})`;
   for (const reduced of [false, true]) {
-    const result = spawnSync(browser, ['--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-networking',
-      ...(reduced ? ['--force-prefers-reduced-motion'] : []), '--dump-dom', '--timeout=6000', '--virtual-time-budget=1000', `data:text/html,${encodeURIComponent(page)}`], {
-      timeout: 20000, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024
+    const report = await evaluateInChromium(browser, expression, {
+      mediaFeatures: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }]
     });
-    assert.ifError(result.error);
-    assert.equal(result.status, 0, result.stderr || String(result.error));
-    const output = result.stdout.match(/<pre id="result">([^<]*)<\/pre>/);
-    assert.ok(output, `${browser} completed completion layout checks: ${result.stderr}\n${result.stdout.slice(0, 1000)}`);
-    const report = JSON.parse(output[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
-    assert.equal(report.error, undefined, report.error);
     assert.equal(report.reduced, reduced, 'Chromium applied the requested motion preference');
     assert.deepEqual(report.failures, [], JSON.stringify(report.failures, null, 2));
   }

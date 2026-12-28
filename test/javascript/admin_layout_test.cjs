@@ -108,7 +108,7 @@ test('admin rows, separate position forms, completion control and reader disclos
   assert.equal(probe.status, 0, probe.stderr || String(probe.error));
   const styles = readFileSync(resolve(__dirname, '../../app/views/bible270/shared/_styles.html.erb'), 'utf8');
   const screens = { library, 'reader-disable': reader(false), 'reader-enable': reader(true), 'sections-light': readerSections, 'sections-dark': readerSections };
-  const widths = [240, 360, 390, 768, 1024, 1440];
+  const widths = [240, 360, 390, 410, 768, 1024, 1440];
   const browserCheck = function(styles, screens, widths) {
     const failures = [];
     let scenarios = 0;
@@ -149,7 +149,9 @@ test('admin rows, separate position forms, completion control and reader disclos
         const doc = viewport.contentDocument;
         doc.open();
         const theme = screen === 'sections-dark' ? 'dark' : 'light';
-                doc.write(`<!doctype html><html data-b270-display-mode="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head><body class="b270" data-display-mode="${theme}"><main class="b270-wrap">${markup}</main></body></html>`);
+        doc.write(`<!doctype html><html data-b270-display-mode="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head><body class="b270" data-display-mode="${theme}"><main class="b270-wrap">${markup}
+          <div class="b270-theme-passage-rail"><button type="button" class="b270-theme-passage-trigger" data-passage-theme="papyrus" aria-label="Reveal a passage on the sealed scroll"></button></div>
+          </main></body></html>`);
         doc.close();
         const name = `${screen}/${width}px`;
         const wrap = doc.querySelector('.b270-wrap');
@@ -159,6 +161,15 @@ test('admin rows, separate position forms, completion control and reader disclos
         check(Number.isFinite(maxWidth) && Math.abs(rect(wrap).width - Math.min(availableWidth, maxWidth)) <= 1,
           `${name}: actual .b270-wrap must constrain the screen (max-width=${maxWidth}): ${bounds(wrap)}`);
         for (const panel of doc.querySelectorAll('.b270-panel')) inContent(panel, wrap, name);
+        if (theme === 'light') {
+          const seal = doc.querySelector('.b270-theme-passage-trigger');
+          const panels = [...doc.querySelectorAll('.b270-panel')];
+          if (width < 410) {
+            check(rect(seal).top >= Math.max(...panels.map((panel) => rect(panel).bottom)) - 1, `${name}: seal belongs below the content`);
+          } else {
+            check(rect(seal).right <= Math.min(...panels.map((panel) => rect(panel).left)) + 1, `${name}: seal stays left of the content`);
+          }
+        }
         if (screen === 'library') {
           const panel = doc.querySelector('#b270-scripture-frames');
           check(panel.querySelectorAll('h3').length === 0, `${name}: no redundant group headings`);
