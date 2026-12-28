@@ -4,14 +4,18 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-27
+
 ### Added
 
-- find a hidden Scripture in each theme
+- reveal a hidden Scripture by hovering over or tapping a theme detail
 
 ### Changed
 
-- give the completion dove a softer glow and a longer flight that fills the screen with light
-- show when each reader liked a reflection
+- soften the completion dove and extend its luminous flight
+- show the date beside each name on reflection likes
+
+**Upgrade:** No new migrations from `1.27.0`.
 
 ## [1.27.0] - 2026-12-27
 
@@ -1019,7 +1023,8 @@ This is the initial public release.
 
 - Email sign-in requires working Action Mailer delivery in the host application. Set `config.mailer_from`; delivery is inline by default, or set `email_sign_in_deliver_later` when a queue backend is available.
 
-[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.27.0...main
+[Unreleased]: https://github.com/avonderluft/bible270/compare/v1.28.0...main
+[1.28.0]: https://github.com/avonderluft/bible270/compare/v1.27.0...v1.28.0
 [1.27.0]: https://github.com/avonderluft/bible270/compare/v1.26.0...v1.27.0
 [1.26.0]: https://github.com/avonderluft/bible270/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/avonderluft/bible270/compare/v1.24.0...v1.25.0

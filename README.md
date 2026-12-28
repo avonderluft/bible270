@@ -391,7 +391,7 @@ This is **reconstructed history, not an audit log**. Rechecking readings, bulk p
 
 ## Reflections and notifications
 
-Reflections are ordered by latest approved reply, with day/author filters, page navigation, and new-activity indicators.
+Reflections are ordered by latest approved reply, with day and author filters and new-activity indicators. Hover over or focus a heart to see who liked the reflection and the date of each like, in the site’s time zone.
 
 Drafts stay in this browser for up to **30 days**, clearing after a successful post. Blocked or full storage triggers a warning but does not prevent posting. **Clear browser storage on shared devices** to remove drafts.
 
@@ -431,7 +431,7 @@ For a host Content Security Policy (CSP), add `https://www.youtube-nocookie.com`
 
 Hover over the bread icon for **3 seconds**, or open it immediately by tap, click, or Enter/Space. The random, theme-matched frame closes when you leave a hover preview, press Escape, click outside, or select the bread again.
 
-Completion frames stay fully visible for **5.5–30 seconds**, based on passage length, before the optional dove and shared fade. Disabling the dove keeps the frame. Reduced-motion users see a static frame, and Escape dismisses the sequence.
+Completion frames stay fully visible for **5.5–30 seconds**, based on passage length. The optional dove flies toward the reader and fills the screen with light before fading with the frame. Disabling the dove keeps the frame. Reduced-motion users see a static frame; Escape dismisses it.
 
 The popup and completion frames share a shuffled rotation: each enabled text is selected before repeating, without back-to-back repeats when alternatives exist. Changing the available texts starts a fresh round. Migration `20260101000029` saves signed-in readers' rotation across visits and devices; visitors and installations awaiting migration use browser-session rotation.
 
@@ -439,7 +439,7 @@ The [bundled YAML catalog](config/scripture_frames.yml) supplies the defaults in
 
 - **Add text:** enter Reference, Translation, and the required Text (up to 4,000 characters). Line breaks are preserved; Bible translation credits are automatic.
 - For non-Scripture text, select **Other quotation** under Translation and enter **Author / source** and the quote. No Bible credit is attached.
-- Edit or delete custom texts; enable or disable any text. Disabled texts remain previewable but do not appear in random frames.
+- Edit or delete custom texts; enable or disable any text. Disabled texts remain previewable but do not appear in random frames or theme reveals.
 
 Custom passages come first in biblical order, then quotations and defaults. **Preview** opens the reader-facing frame in your theme, without animation or a timer. Hover or focus a heading for plain text; select it to expand. Use text you have permission to reproduce.
 
@@ -453,7 +453,7 @@ Hosts can optionally replace the default catalog:
 config.scripture_frames_path = Rails.root.join('config/bible270_scripture_frames.yml')
 ```
 
-Use the bundled format: entries with a unique slug `id`, `reference`, `translation`, `text`, and optional `attribution`. Keep one consistent credit per translation. Catalog translations join the built-in Admin choices. Custom texts still supplement the catalog; invalid or unreadable catalogs fall back to the bundled defaults.
+Use the bundled format: entries with a unique slug `id`, `reference`, `translation`, `text`, and optional `attribution`. Keep one consistent credit per translation. Catalog translations join the built-in Admin choices. Keep the bundled passage IDs for any theme reveals you want to retain. Invalid or unreadable catalogs fall back to the bundled defaults.
 
 Custom layouts that include the header must also render the shared styles and this partial once near the end of `<body>`:
 
@@ -467,6 +467,8 @@ Choose **Papyrus**, **Meadow**, or **Ocean** for light themes; **Cedar**, **Fore
 
 Signed-in readers can choose a theme beside the app title or under **Profile → Theme**. Header, Profile, and Admin selections save immediately with JavaScript; without it, use Save. Older installations need migration `20260101000023`; see [Upgrading](#upgrading).
 
+Each theme hides a Scripture in its scenery. Hover over, tap, or use Enter on a theme detail to reveal it. The hidden passages use the [same catalog and Admin controls](#scripture-frame) as other frames.
+
 ![Papyrus](images/papyrus.png "Papyrus")
 ![Meadow](images/meadow.png "Meadow")
 ![Ocean](images/ocean.png "Ocean")
@@ -474,7 +476,7 @@ Signed-in readers can choose a theme beside the app title or under **Profile →
 ![Forest](images/forest.png "Forest")
 ![Moonlight](images/moonlight.png "Moonlight")
 
-Custom layouts must render the shared styles and set the `.b270` element's `data-display-mode` to `current_reader&.effective_display_mode || 'system'`.
+Custom layouts must render the shared styles and set the `.b270` element's `data-display-mode` to `current_reader&.effective_display_mode || 'system'`. For hidden Scriptures, also render `bible270/shared/theme_scenery`, `bible270/shared/theme_passage_rail`, and `bible270/shared/theme_passages`.
 
 ## Start dates
 
