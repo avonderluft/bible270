@@ -226,6 +226,7 @@
   <g class="b270-papyrus-opposite">
     <use class="b270-papyrus-corner" href="#b270-papyrus-corner" />
   </g>
+
 </svg>
 
 <svg class="b270-theme-scenery" data-scenery="dark"
@@ -262,6 +263,12 @@
     </mask>
   </defs>
   <rect width="100%" height="100%" fill="url(#b270-cedar-grain)" mask="url(#b270-cedar-mask)" />
+  <g id="b270-cedar-passage-knot" class="b270-passage-object" fill="none" stroke-linecap="round">
+    <path d="M0-35C-1-26-18-14-17 0s10 17 16 33C4 20 18 13 19 1S7-25 0-35Z" fill="#554027" stroke="#96704b" opacity=".9" />
+    <path d="M0-26C-6-15-13-10-13 0S-2 16 0 23C3 14 14 8 14 0S5-17 0-26Z" stroke="#bb9167" opacity=".7" />
+    <path d="M0-16C-4-8-9-6-8 0s4 9 8 13C3 8 9 6 9 0S3-10 0-16Z" stroke="#a67b50" />
+    <path d="M0-6Q-8 0 0 7Q8 1 0-6Z" fill="#2d2014" />
+  </g>
 </svg>
 
 <%# Direct paths avoid SVG use-instance repainting when a hidden theme is revealed. %>

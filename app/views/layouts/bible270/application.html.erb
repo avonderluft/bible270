@@ -39,11 +39,13 @@
     <%# Pages with their own day grid opt out with content_for :hide_day_index %>
     <%= render 'bible270/shared/day_index', expanded: content_for?(:expand_day_index) unless content_for?(:hide_day_index) %>
     <%= b270_footer %>
+    <%= render "bible270/shared/theme_passage_rail" %>
   </div>
   <%= render "bible270/shared/avatar_ui" %>
   <%= render "bible270/shared/avatar_preview_ui" %>
   <%= render "bible270/shared/scripture_frame_ui" %>
   <%= render "bible270/shared/theme_ui" %>
+  <%= render "bible270/shared/theme_passages" %>
   <%= render "bible270/shared/scripture_popups" %>
   <%= render "bible270/shared/video_embeds" %>
 </body>

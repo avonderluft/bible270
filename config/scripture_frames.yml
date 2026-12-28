@@ -23,6 +23,31 @@
     But his delight is in the law of the LORD,
     And in His law he meditates day and night.
   attribution: NASB 1995 © The Lockman Foundation.
+- id: psalm-1-1-3-nkjv
+  reference: Psalm 1:1-3
+  translation: NKJV
+  text: |-
+    Blessed is the man
+    Who walks not in the counsel of the ungodly,
+    Nor stands in the path of sinners,
+    Nor sits in the seat of the scornful;
+    But his delight is in the law of the LORD,
+    And in His law he meditates day and night.
+    He shall be like a tree
+    Planted by the rivers of water,
+    That brings forth its fruit in its season,
+    Whose leaf also shall not wither;
+    And whatever he does shall prosper.
+  attribution: NKJV © 1982 Thomas Nelson.
+- id: psalm-8-3-4
+  reference: Psalm 8:3-4
+  translation: NKJV
+  text: |-
+    When I consider Your heavens, the work of Your fingers,
+    The moon and the stars, which You have ordained,
+    What is man that You are mindful of him,
+    And the son of man that You visit him?
+  attribution: NKJV © 1982 Thomas Nelson.
 - id: psalm-19-8
   reference: Psalm 19:8
   translation: NKJV
@@ -41,6 +66,24 @@
     For great is your steadfast love toward me;
     you have delivered my soul from the depths of Sheol.
   attribution: ESV © 2001 Crossway.
+- id: psalm-92-12-14
+  reference: Psalm 92:12-14
+  translation: NKJV
+  text: |-
+    The righteous shall flourish like a palm tree,
+    He shall grow like a cedar in Lebanon.
+    Those who are planted in the house of the LORD
+    Shall flourish in the courts of our God.
+    They shall still bear fruit in old age;
+    They shall be fresh and flourishing,
+  attribution: NKJV © 1982 Thomas Nelson.
+- id: psalm-95-5
+  reference: Psalm 95:5
+  translation: NKJV
+  text: |-
+    The sea is His, for He made it;
+    And His hands formed the dry land.
+  attribution: NKJV © 1982 Thomas Nelson.
 - id: psalm-107-20
   reference: Psalm 107:20
   translation: NKJV
@@ -167,6 +210,18 @@
     “Is not My word like a fire?” says the LORD,
     “And like a hammer that breaks the rock in pieces?
   attribution: NKJV © 1982 Thomas Nelson.
+
+- id: matthew-6-28-30
+  reference: Matthew 6:28-30
+  translation: NKJV
+  text: |-
+    “So why do you worry about clothing?
+    Consider the lilies of the field, how they grow;
+    they neither toil nor spin;
+    and yet I say to you that even Solomon in all his glory was not arrayed like one of these.
+    Now if God so clothes the grass of the field, which today is, and tomorrow is thrown into the oven,
+    will He not much more clothe you, O you of little faith?
+  attribution: NKJV © 1982 Thomas Nelson.
 - id: matthew-24-35
   reference: Matthew 24:35
   translation: NKJV
@@ -235,3 +290,14 @@
   translation: NASB95
   text: So we have the prophetic word made more sure, to which you do well to pay attention as to a lamp shining in a dark place, until the day dawns and the morning star arises in your hearts. But know this first of all, that no prophecy of Scripture is a matter of one’s own interpretation, for no prophecy was ever made by an act of human will, but men moved by the Holy Spirit spoke from God.
   attribution: NASB 1995 © The Lockman Foundation.
+- id: revelation-5-9
+  reference: Revelation 5:9
+  translation: NKJV
+  text: |-
+    And they sang a new song, saying:
+    “You are worthy to take the scroll,
+    And to open its seals;
+    For You were slain,
+    And have redeemed us to God by Your blood
+    Out of every tribe and tongue and people and nation,
+  attribution: NKJV © 1982 Thomas Nelson.

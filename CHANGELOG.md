@@ -4,9 +4,14 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added
+
+- find a hidden Scripture in each theme
+
 ### Changed
 
 - give the completion dove a softer glow and a longer flight that fills the screen with light
+- show when each reader liked a reflection
 
 ## [1.27.0] - 2026-12-27
 

@@ -1,7 +1,7 @@
 <%# locals: (comment:) %>
 <%#
   Likes are summarized as a count followed by one heart. Hovering or focusing
-  the summary reveals every liker on a separate line.
+  the summary reveals who liked it and when.
 %>
 <%
   liked = signed_in? && comment.liked_by?(current_reader)
@@ -34,7 +34,11 @@
   <% if likes.any? %>
     <span class="b270-liketooltip" id="<%= tooltip_id %>" role="tooltip">
       <% likes.each do |like| %>
-        <span class="b270-liker"><%= like.reader.display_name %></span>
+        <% liked_on = Bible270.local_time(like.created_at).to_date %>
+        <span class="b270-liker">
+          <span class="b270-liker-name"><%= like.reader.display_name %></span>
+          · <time datetime="<%= liked_on.iso8601 %>"><%= liked_on.strftime('%b %-d, %Y') %></time>
+        </span>
       <% end %>
     </span>
   <% end %>

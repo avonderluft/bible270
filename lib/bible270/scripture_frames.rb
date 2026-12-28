@@ -157,6 +157,12 @@ module Bible270
     end
     private_class_method :default_disable_setting
 
+    def enabled_default(id)
+      return if disabled_default_ids.include?(id)
+
+      defaults.find { |frame| frame.id == id }
+    end
+
     def random(exclude: nil, reader: nil, session: nil)
       disabled_ids = disabled_default_ids
       pool = defaults.reject { |frame| disabled_ids.include?(frame.id) }

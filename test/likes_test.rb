@@ -96,14 +96,23 @@ if RAILS_LOADED
       assert_equal 1, response.body.scan(%r{❤️}).size
     end
 
-    def test_hover_list_names_every_liker_on_separate_rows
-      @thought.toggle_like!(@mary)
-      @thought.toggle_like!(@andrew)
+    def test_hover_list_pairs_each_liker_with_the_local_date_of_their_like
+      original_zone = Bible270.config.time_zone
+      Bible270.config.time_zone = 'America/Los_Angeles'
+      @thought.likes.create!(reader: @mary, created_at: Time.utc(2026, 1, 2, 3))
+      @thought.likes.create!(reader: @andrew, created_at: Time.utc(2026, 1, 2, 18))
 
       get "#{mount}/day/1"
 
-      assert_match(%r{class="b270-liker">Mary Smith</span>}, response.body)
-      assert_match(%r{class="b270-liker">Andrew vonderLuft</span>}, response.body)
+      assert_select "#likers-#{@thought.id} .b270-liker", count: 2 do |rows|
+        { 'Mary Smith' => ['2026-01-01', 'Jan 1, 2026'],
+          'Andrew vonderLuft' => ['2026-01-02', 'Jan 2, 2026'] }.each do |name, (date, label)|
+          row = rows.find { |item| item.at_css('.b270-liker-name').text == name }
+          assert_select row, "time[datetime='#{date}']", text: label
+        end
+      end
+    ensure
+      Bible270.config.time_zone = original_zone
     end
 
     def test_the_like_summary_appears_on_the_reflections_page_too
@@ -112,7 +121,7 @@ if RAILS_LOADED
       get "#{mount}/reflections"
 
       assert_match(%r{class="b270-likecount">1</span>}, response.body)
-      assert_match(%r{class="b270-liker">Mary Smith</span>}, response.body)
+      assert_select '.b270-liker-name', text: 'Mary Smith'
       assert_equal 1, response.body.scan(%r{❤️}).size
     end
 
@@ -123,7 +132,7 @@ if RAILS_LOADED
       get "#{mount}/day/1"
 
       assert_match(%r{class="b270-likecount">1</span>}, response.body)
-      assert_match(%r{class="b270-liker">Mary Smith</span>}, response.body)
+      assert_select '.b270-liker-name', text: 'Mary Smith'
       assert_match(%r{Take back your like}, response.body)
       assert_equal 1, response.body.scan(%r{❤️}).size, 'one heart altogether'
     end
@@ -136,8 +145,8 @@ if RAILS_LOADED
       get "#{mount}/day/1"
 
       assert_match(%r{class="b270-likecount">2</span>}, response.body)
-      assert_match(%r{class="b270-liker">Mary Smith</span>}, response.body)
-      assert_match(%r{class="b270-liker">Andrew vonderLuft</span>}, response.body)
+      assert_select '.b270-liker-name', text: 'Mary Smith'
+      assert_select '.b270-liker-name', text: 'Andrew vonderLuft'
       assert_equal 1, response.body.scan(%r{❤️}).size, 'one heart altogether'
     end
 

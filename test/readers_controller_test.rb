@@ -280,7 +280,7 @@ if RAILS_LOADED
 
         assert_response :success
         assert_select "#likes-#{reflection.id} .b270-likecount", text: '1'
-        assert_select "#likers-#{reflection.id} .b270-liker", text: @other.display_name
+        assert_select "#likers-#{reflection.id} .b270-liker-name", text: @other.display_name
         assert_select "#replies-#{reflection.id}" do
           assert_select '.b270-reply', count: 2
           assert_select "#comment-#{first.id} .b270-cmeta", text: %r{Other Reader}

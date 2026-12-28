@@ -4,6 +4,7 @@
 Bible270::Engine.routes.draw do # rubocop:disable Metrics/BlockLength
   root to: 'days#index'
   get 'scripture-frame', to: 'scripture_frames#show', as: :scripture_frame, defaults: { format: 'json' }
+  get 'scripture-frame/theme/:theme', to: 'scripture_frames#theme', as: :theme_scripture_frame, defaults: { format: 'json' }
 
   get 'day/:day', to: 'days#show', as: :day, constraints: { day: %r{\d+} }
 

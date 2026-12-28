@@ -47,6 +47,55 @@ if RAILS_LOADED
       assert_equal 0, Bible270::Reader.count
     end
 
+    { 'moonlight' => 'Psalm 8:3-4', 'cedar' => 'Psalm 92:12-14', 'papyrus' => 'Revelation 5:9',
+      'meadow' => 'Matthew 6:28-30', 'ocean' => 'Psalm 95:5', 'forest' => 'Psalm 1:1-3' }.each do |theme, reference|
+      define_method("test_#{theme}_uses_its_bundled_passage_without_advancing_rotation") do
+        Bible270.config.scripture_frames_path = nil
+        expected = Bible270::ScriptureFrames.defaults.find { |frame| frame.reference == reference }
+        assert_equal 'NKJV', expected.translation
+
+        Bible270::ScriptureFrames.stub(:random, ->(**) { flunk 'theme passages must not advance the rotation' }) do
+          get "#{endpoint}/theme/#{theme}"
+        end
+
+        assert_response :success
+        assert_equal expected.to_h.transform_keys(&:to_s), response.parsed_body
+        assert_equal 'no-store', response.headers['Cache-Control']
+
+        Bible270::ScriptureFrames.set_default_enabled!(expected.id, enabled: false)
+        get "#{endpoint}/theme/#{theme}"
+        assert_response :no_content
+      ensure
+        Bible270::ScriptureFrames.set_default_enabled!(expected.id, enabled: true) if expected
+      end
+    end
+
+    def test_theme_passage_controls_are_paired_with_scenery_and_panels
+      get "#{Bible270.config.mount_at.chomp('/')}/day/1"
+      assert_response :success
+
+      buttons = css_select('button[data-b270-theme-passage-url][hidden][aria-expanded="false"]')
+      assert_equal 6, buttons.size
+      buttons.each do |button|
+        anchor_id = button['data-b270-theme-passage-anchor']
+        panel_id = button['aria-controls']
+        if anchor_id
+          assert_select "svg.b270-theme-scenery ##{anchor_id}", count: 1
+        else
+          assert_select ".b270-wrap > .b270-theme-passage-rail button[aria-controls='#{panel_id}'] svg", count: 1
+        end
+        assert_select "##{panel_id}[aria-hidden='true'][inert]", count: 1
+      end
+    end
+
+    def test_theme_passages_respect_host_catalogs_and_only_accept_known_themes
+      get "#{endpoint}/theme/moonlight"
+      assert_response :no_content
+
+      get "#{endpoint}/theme/unknown"
+      assert_response :not_found
+    end
+
     def test_visitor_rotates_across_requests_and_cycles_without_changing_public_json_fields
       pool = @default_frames.first(4)
       Bible270::ScriptureFrames.stub(:defaults, pool) do

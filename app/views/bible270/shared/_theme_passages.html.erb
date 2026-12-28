@@ -1,0 +1,203 @@
+<% {
+  'moonlight' => ['b270-midnight-moon', 'Reveal a passage on the moon'],
+  'cedar' => ['b270-cedar-passage-knot', 'Reveal a passage in the cedar knot'],
+  'papyrus' => nil,
+  'meadow' => nil,
+  'ocean' => nil,
+  'forest' => nil
+}.each do |theme, (anchor, label)| %>
+  <% if anchor %>
+    <button type="button" class="b270-theme-passage-trigger" data-b270-theme-passage-anchor="<%= anchor %>"
+            data-b270-theme-passage-url="<%= theme_scripture_frame_path(theme: theme) %>"
+            aria-label="<%= label %>" aria-controls="b270-theme-passage-<%= theme %>" aria-expanded="false" hidden></button>
+  <% end %>
+  <div id="b270-theme-passage-<%= theme %>" class="b270-theme-passage" data-passage-theme="<%= theme %>"
+       role="region" aria-labelledby="b270-theme-passage-reference-<%= theme %>" aria-hidden="true" inert>
+    <% if theme == 'moonlight' %>
+      <svg class="b270-moon-surface" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+        <path fill="#8ba3c2" opacity=".19" d="M126 47q10-10 21-4l10 2q8 10 2 21-6 9-5 15 0 9-10 13-11 1-18-7-5-5-14-5-7-1-9-9-2-6 5-13 6-5 18-13Z" />
+        <path fill="#93a9c5" opacity=".19" d="M99 37q12-7 20 0 9 6 4 16-4 9-18 10-12-2-14-12-2-8 8-14ZM82 73q7-2 14 2l7 11-7 13-15 4-10-6-3-12Z" />
+        <path fill="#99b2ce" opacity=".16" d="M38 56q17-9 26 3 11 12 3 24-3 10 1 18 7 12-3 23-8 6-13 21-4 9-14 6-9-6-7-18-1-13-13-24-7-11 0-25 5-11 20-28ZM148 113q16-7 29 4l8 10-2 13-15 8-15-3-12-14Z" />
+        <g fill="none" stroke="#f5faff" stroke-opacity=".37">
+          <circle cx="64" cy="139" r="8" /><circle cx="54" cy="160" r="3" /><circle cx="119" cy="149" r="5" />
+          <circle cx="46" cy="42" r="5.5" /><circle cx="155" cy="101" r="3" /><circle cx="173" cy="67" r="5" />
+          <path d="M64 139l-13-8m13 8 2 17m-2-17 17-10m-17 10-14 11" />
+        </g>
+      </svg>
+    <% end %>
+    <div class="b270-theme-passage__text" <%= 'data-b270-theme-passage-fit' if %w[cedar forest meadow].include?(theme) %> tabindex="0">
+      <blockquote data-b270-theme-passage-text></blockquote>
+      <p class="b270-theme-passage__credit">
+        <span id="b270-theme-passage-reference-<%= theme %>" data-b270-theme-passage-reference></span>
+        <small data-b270-theme-passage-credit></small>
+      </p>
+    </div>
+  </div>
+<% end %>
+
+<script nonce="<%= content_security_policy_nonce %>">
+  (() => {
+    if (window.Bible270ThemePassages) return;
+
+    function setup(trigger) {
+      const anchorId = trigger.dataset.b270ThemePassageAnchor;
+      const anchor = anchorId ? document.getElementById(anchorId) : trigger.querySelector("svg");
+      const circle = document.getElementById(trigger.getAttribute("aria-controls"));
+      if (!anchor || !circle) return;
+      const fittedText = circle.querySelector("[data-b270-theme-passage-fit]");
+
+      const listeners = new AbortController();
+      const options = { signal: listeners.signal };
+      let hoverTimer, leaveTimer, request;
+      let passage, pinned = false, unavailable = false;
+      const inside = (target) => trigger.contains(target) || circle.contains(target);
+      const visible = () => trigger.getAttribute("aria-expanded") === "true";
+
+      function close(restoreFocus = false) {
+        clearTimeout(hoverTimer);
+        clearTimeout(leaveTimer);
+        request?.abort();
+        request = null;
+        pinned = false;
+        if (restoreFocus && circle.contains(document.activeElement)) trigger.focus();
+        trigger.setAttribute("aria-expanded", "false");
+        anchor.classList.remove("is-passage-open");
+        circle.setAttribute("aria-hidden", "true");
+        circle.inert = true;
+      }
+
+      function position() {
+        if (!anchorId) trigger.hidden = unavailable;
+        const bounds = anchor.getBoundingClientRect();
+        if (anchorId) trigger.hidden = unavailable || !bounds.width;
+        if (trigger.hidden || !bounds.width || bounds.bottom < 0 || bounds.top > window.innerHeight) {
+          close();
+          return false;
+        }
+        const x = bounds.left + bounds.width / 2;
+        const y = bounds.top + bounds.height / 2;
+        if (anchorId) {
+          trigger.style.left = `${x}px`;
+          trigger.style.top = `${y}px`;
+          trigger.style.width = `${Math.max(44, bounds.width)}px`;
+          trigger.style.height = `${Math.max(44, bounds.height)}px`;
+        }
+        const clamp = (value, size, half) => Math.max(half + 10, Math.min(value, size - half - 10));
+        const centerX = clamp(x, document.documentElement.clientWidth, circle.offsetWidth / 2);
+        const centerY = clamp(y, window.innerHeight, circle.offsetHeight / 2);
+        circle.style.left = `${centerX}px`;
+        circle.style.top = `${centerY}px`;
+        circle.style.setProperty("--b270-passage-from-x", `${x - centerX}px`);
+        circle.style.setProperty("--b270-passage-from-y", `${y - centerY}px`);
+        circle.style.setProperty("--b270-passage-from-scale", String(bounds.width / circle.offsetWidth));
+        return true;
+      }
+
+      function fitText() {
+        if (!fittedText || !fittedText.clientHeight) return;
+        const overflows = () => fittedText.scrollHeight > fittedText.clientHeight;
+        fittedText.style.removeProperty("font-size");
+        fittedText.classList.remove("is-text-wrapped");
+        if (!overflows()) return;
+
+        fittedText.classList.add("is-text-wrapped");
+        const normalSize = parseFloat(getComputedStyle(fittedText).fontSize);
+        for (let size = normalSize - .5; size >= 8 && overflows(); size -= .5) {
+          fittedText.style.fontSize = `${size}px`;
+        }
+      }
+
+      function reveal() {
+        if (!position()) return;
+        fitText();
+        trigger.setAttribute("aria-expanded", "true");
+        anchor.classList.add("is-passage-open");
+        circle.removeAttribute("aria-hidden");
+        circle.inert = false;
+      }
+
+      async function open() {
+        if (trigger.hidden || request || visible()) return;
+        if (passage) return reveal();
+        const controller = new AbortController();
+        request = controller;
+        try {
+          const response = await fetch(trigger.dataset.b270ThemePassageUrl, { signal: controller.signal });
+          if (controller.signal.aborted) return;
+          if (response.status === 204) {
+            unavailable = true;
+            position();
+            return;
+          }
+          if (!response.ok) return;
+          const frame = await response.json();
+          if (controller.signal.aborted) return;
+          passage = frame;
+          circle.querySelector("[data-b270-theme-passage-text]").textContent = frame.text;
+          circle.querySelector("[data-b270-theme-passage-reference]").textContent = `${frame.reference} · ${frame.translation}`;
+          circle.querySelector("[data-b270-theme-passage-credit]").textContent = frame.attribution || "";
+          reveal();
+        } catch (_error) {
+          // A failed request can be retried by activating the target again.
+        } finally {
+          if (request === controller) request = null;
+        }
+      }
+
+      trigger.addEventListener("pointerenter", (event) => {
+        clearTimeout(leaveTimer);
+        if (event.pointerType === "mouse" && !pinned) hoverTimer = setTimeout(open, 650);
+      }, options);
+      circle.addEventListener("pointerenter", () => clearTimeout(leaveTimer), options);
+      for (const element of [trigger, circle]) {
+        element.addEventListener("pointerleave", (event) => {
+          clearTimeout(hoverTimer);
+          if (!pinned && !inside(event.relatedTarget)) leaveTimer = setTimeout(close, 220);
+        }, options);
+      }
+      trigger.addEventListener("click", () => {
+        if (pinned) close();
+        else {
+          pinned = true;
+          clearTimeout(hoverTimer);
+          clearTimeout(leaveTimer);
+          open();
+        }
+      }, options);
+      document.addEventListener("pointerdown", (event) => {
+        if (!inside(event.target)) close();
+      }, options);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") close(true);
+      }, options);
+      window.addEventListener("resize", () => { if (position() && visible()) fitText(); }, options);
+      if (fittedText) document.fonts?.addEventListener("loadingdone", () => { if (visible()) fitText(); }, options);
+      if (!anchorId) window.addEventListener("scroll", () => { if (visible()) position(); }, options);
+      const scene = new ResizeObserver(position);
+      scene.observe(anchor.ownerSVGElement || anchor);
+      position();
+      return () => {
+        close();
+        trigger.hidden = true;
+        scene.disconnect();
+        listeners.abort();
+      };
+    }
+
+    let cleanups = [];
+    function cleanup() {
+      cleanups.forEach((dispose) => dispose?.());
+      cleanups = [];
+    }
+    function initialize() {
+      cleanup();
+      cleanups = Array.from(document.querySelectorAll("[data-b270-theme-passage-url]"), setup);
+    }
+
+    window.Bible270ThemePassages = true;
+    document.addEventListener("turbo:load", initialize);
+    document.addEventListener("turbo:before-cache", cleanup);
+    document.addEventListener("turbo:before-render", cleanup);
+    initialize();
+  })();
+</script>
