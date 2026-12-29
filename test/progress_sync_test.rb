@@ -128,8 +128,9 @@ class ProgressSyncTest < Bible270ProgressSyncTestCase
 
   def test_client_autoloads_with_only_the_core_required
     require 'open3'
-    stdout, stderr, status = Open3.capture3(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__),
-                                            '-rbible270/progress_sync', '-e', 'puts Bible270::ProgressSync::Client.name')
+    # Require the core after Bundler's startup hooks select its dependencies.
+    script = "require 'bible270/progress_sync'; puts Bible270::ProgressSync::Client.name"
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, '-I', File.expand_path('../lib', __dir__), '-e', script)
     assert status.success?, stderr
     assert_equal "Bible270::ProgressSync::Client\n", stdout
   end

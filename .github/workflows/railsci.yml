@@ -7,9 +7,7 @@ on:
 
 jobs:
   test:
-    # Curated pairs rather than a full grid: Rails 8 needs Ruby >= 3.2, Rails 7.0
-    # predates Ruby 3.4, and most of a 4x5 matrix would be combinations nobody
-    # runs. These are the ones a host app might plausibly have.
+    # Curated Ruby and Rails pairs that host apps are likely to run.
     strategy:
       fail-fast: false
       matrix:
@@ -21,6 +19,7 @@ jobs:
           - { ruby: "3.4", rails: "8.0" }
           - { ruby: "3.4", rails: "8.1" }
           - { ruby: "4.0", rails: "8.1" }
+          - { ruby: "4.1", rails: "8.1" }
 
     name: ${{ format('Ruby {0}, Rails {1}', matrix.ruby, matrix.rails) }}
     runs-on: ubuntu-latest
