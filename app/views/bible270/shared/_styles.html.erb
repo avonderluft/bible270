@@ -384,7 +384,13 @@
 
   .b270-subhead{font-family:"Spectral",serif;font-size:17px;font-weight:600;margin:0 0 4px}
   .b270-avatarrow{display:flex;align-items:center;gap:14px}
-  .b270-avatarrow input[type=file]{font:inherit;font-size:13px;max-width:100%}
+  .b270-avatarrow input[type=file]{font:inherit;font-size:13px;max-width:100%;scroll-margin-top:16px}
+  .b270-avatar-reminder{width:min(25rem,calc(100% - 28px));padding:18px;border:1px solid var(--line);
+                       border-radius:14px;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+  .b270-avatar-reminder::backdrop{background:rgb(0 0 0 / .55)}
+  .b270-avatar-reminder p{margin:12px 0 16px;line-height:1.45}
+  .b270-avatar-reminder-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px}
+  .b270-avatar-reminder-actions .b270-btn{margin:0}
   .b270-emailform{display:grid;gap:12px;max-width:340px;margin:12px 0 0}
   .b270-emailform--restart{max-width:none}
   .b270-emailform--restart .b270-reminder-optin{justify-self:start;white-space:normal}

@@ -4,6 +4,41 @@ require_relative 'support/profiles_controller_test_case'
 
 if RAILS_LOADED
   class ProfileAvatarTest < Bible270ProfilesControllerTestCase
+    def test_avatar_reminder_links_photo_less_readers_to_the_upload_field
+      skip 'Active Storage unavailable' unless Bible270::Reader.avatar_uploads?
+
+      get "#{mount}/"
+      assert_select '[data-b270-avatar-reminder]', count: 0
+      sign_in_as(@reader)
+      get "#{mount}/"
+      assert_select 'dialog[data-b270-avatar-reminder]:not([open])', count: 1 do
+        assert_select 'form[method="dialog"] button', text: 'Not now'
+        assert_select "a[href='#{mount}/profile#avatar']", text: 'OK'
+      end
+      get "#{mount}/profile"
+      assert_select 'input#avatar[type="file"]', count: 1
+      assert_select '[data-b270-avatar-reminder]', count: 0
+      get "#{mount}/day/1"
+      assert_select '[data-b270-avatar-reminder]', count: 0
+    end
+
+    def test_avatar_reminder_is_not_rendered_for_an_existing_photo_or_without_upload_support
+      skip 'Active Storage unavailable' unless Bible270::Reader.avatar_uploads?
+
+      sign_in_as(@reader)
+      Bible270::Reader.stub(:avatar_uploads?, false) do
+        get "#{mount}/"
+        assert_select '[data-b270-avatar-reminder]', count: 0
+      end
+      @reader.update!(avatar_url: 'https://example.org/profile.png')
+      get "#{mount}/"
+      assert_select '[data-b270-avatar-reminder]', count: 0
+      @reader.update!(avatar_url: nil)
+      @reader.avatar.attach(io: StringIO.new('original avatar'), filename: 'original.png', content_type: 'image/png')
+      get "#{mount}/"
+      assert_select '[data-b270-avatar-reminder]', count: 0
+    end
+
     def test_invalid_fields_leave_the_entire_profile_and_existing_avatar_untouched
       prepare_profile_with_avatar
       invalid_fields = [

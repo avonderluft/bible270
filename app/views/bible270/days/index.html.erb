@@ -13,3 +13,7 @@
 <%= render "bible270/shared/progress", show_start_date: true %>
 
 <p style="margin:12px 0 0"><%= link_to "Meet your fellow readers →", community_path %></p>
+
+<% if signed_in? && Bible270::Reader.avatar_uploads? && current_reader.avatar_url.blank? && !current_reader.avatar_uploaded? %>
+  <%= render 'bible270/shared/avatar_reminder', reader: current_reader %>
+<% end %>

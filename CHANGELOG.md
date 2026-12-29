@@ -4,6 +4,10 @@ Notable changes, following [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added
+
+- remind signed-in readers without a profile photo to add one
+
 ### Fixed
 
 - keep the full reading width on compact screens by moving theme details below the content

@@ -1,0 +1,58 @@
+<%# locals: (reader:) %>
+<dialog class="b270-avatar-reminder" data-b270-avatar-reminder="<%= profile_path %>:<%= reader.id %>"
+        aria-labelledby="b270-avatar-reminder-title" aria-describedby="b270-avatar-reminder-message">
+  <h2 id="b270-avatar-reminder-title" class="b270-subhead">Add a profile photo</h2>
+  <p id="b270-avatar-reminder-message">Don't hide. Show your face so we can see you - add a photo of yourself.</p>
+  <form method="dialog" class="b270-avatar-reminder-actions">
+    <button type="submit" class="b270-linkbtn" autofocus>Not now</button>
+    <%= link_to 'OK', profile_path(anchor: 'avatar'), class: 'b270-btn', data: { turbo: false } %>
+  </form>
+</dialog>
+<script nonce="<%= content_security_policy_nonce %>">
+  (() => {
+    if (window.Bible270AvatarReminder) {
+      window.Bible270AvatarReminder();
+      return;
+    }
+
+    const selector = "[data-b270-avatar-reminder]";
+    const interval = 7 * 24 * 60 * 60 * 1000;
+    const shown = new Map();
+
+    function initialize() {
+      const dialog = document.querySelector(selector);
+      if (!dialog || document.hidden || document.documentElement.hasAttribute("data-turbo-preview") ||
+          document.querySelector("dialog[open]") || typeof dialog.showModal !== "function") return;
+
+      const key = `b270-avatar-reminder:${dialog.dataset.b270AvatarReminder}`;
+      const now = Date.now();
+      let lastShown = shown.get(key) ?? -Infinity;
+      for (const store of ["localStorage", "sessionStorage"]) {
+        try {
+          const stored = window[store].getItem(key);
+          if (stored && Number.isFinite(Number(stored))) lastShown = Math.max(lastShown, Number(stored));
+        } catch (_error) {
+          // Some browsers restrict storage; the in-memory cooldown still applies.
+        }
+      }
+      if (now - lastShown < interval) return;
+
+      dialog.showModal();
+      shown.set(key, now);
+      for (const store of ["localStorage", "sessionStorage"]) {
+        try {
+          window[store].setItem(key, String(now));
+          break;
+        } catch (_error) {
+          // Try the next store before falling back to memory alone.
+        }
+      }
+    }
+
+    document.addEventListener("turbo:load", initialize);
+    document.addEventListener("visibilitychange", initialize);
+    document.addEventListener("turbo:before-cache", () => document.querySelector(`${selector}[open]`)?.close());
+    window.Bible270AvatarReminder = initialize;
+    initialize();
+  })();
+</script>

@@ -544,6 +544,8 @@ The task uses `deliver_now` on the first run at or after the chosen local time, 
 
 ## Avatar optimization
 
+Readers without a photo see a dismissible reminder on the plan home page at most once a week per browser. **OK** opens the picture upload field in Profile.
+
 Profile and Admin uploads produce a **256×256 static WebP at quality 85**: auto-oriented, center-cropped, converted to sRGB, and stripped of thumbnail metadata. Transparency is preserved; animations use the first frame and small images are upscaled. Actual image data is validated, regardless of filename or declared type.
 
 Limits are **2 MiB** by default (`config.avatar_max_bytes`) and **40 million pixels** in the selected frame/container canvas. The pixel limit bounds dimensions, not total processor memory. Processing or storage failure leaves the previous picture and profile details unchanged.
