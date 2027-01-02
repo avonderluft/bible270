@@ -433,6 +433,7 @@ if RAILS_LOADED
         assert_select '.b270-day-complete[role="status"]', text: %r{Day 1 complete} do
           assert_select '> div'
         end
+        assert_select "[data-b270-completion][data-b270-completion-next-day-url='#{mount}/day/2']", count: 1
         assert_select "a[href='#{mount}/day/2']", text: %r{Continue to Day 2}
       end
       assert_select 'turbo-stream[action="replace"][target="completers_1"]', text: %r{Finished this day}
@@ -466,6 +467,7 @@ if RAILS_LOADED
       assert_select "turbo-stream[target='day_progress_#{day}']" do
         assert_select '.b270-day-complete', text: %r{Day #{day} complete}
         assert_select "a[href='#{mount}/progress']", text: %r{View My Progress}
+        assert_select '[data-b270-completion-next-day-url]', count: 0
         assert_select "a[href='#{mount}/day/#{day + 1}']", count: 0
       end
     end

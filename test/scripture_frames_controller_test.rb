@@ -53,7 +53,12 @@ if RAILS_LOADED
         Bible270.config.scripture_frames_path = nil
         expected = Bible270::ScriptureFrames.defaults.find { |frame| frame.reference == reference }
         assert_equal 'NKJV', expected.translation
+        get "#{endpoint}/theme/#{theme}"
+        assert_response :no_content
+        Bible270::ScriptureFrames.stub(:defaults, [expected]) { assert_nil Bible270::ScriptureFrames.random }
 
+        Bible270::ScriptureFrames.set_default_enabled!(expected.id, enabled: true)
+        Bible270::ScriptureFrames.stub(:defaults, [expected]) { assert_equal expected, Bible270::ScriptureFrames.random }
         Bible270::ScriptureFrames.stub(:random, ->(**) { flunk 'theme passages must not advance the rotation' }) do
           get "#{endpoint}/theme/#{theme}"
         end
@@ -66,7 +71,7 @@ if RAILS_LOADED
         get "#{endpoint}/theme/#{theme}"
         assert_response :no_content
       ensure
-        Bible270::ScriptureFrames.set_default_enabled!(expected.id, enabled: true) if expected
+        Bible270::Setting.where(key: "scripture-frame-disabled:#{expected.id}").delete_all if expected
       end
     end
 

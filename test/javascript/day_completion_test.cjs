@@ -94,7 +94,7 @@ class Element {
 }
 
 function harness({ reduced = false, matchMedia = true, storage = new Map(), storageThrows,
-  frame = true, dove = true, eventId = 'completion-1', long = false,
+  frame = true, dove = true, eventId = 'completion-1', long = false, nextDay, turbo = false,
   passage = 'The LORD is my shepherd,\nI shall not want. <script>literal text</script>' } = {}) {
   const effects = [];
   const observers = [];
@@ -115,6 +115,7 @@ function harness({ reduced = false, matchMedia = true, storage = new Map(), stor
   const timers = new Map();
   const rafs = new Map();
   const requests = [];
+  const visits = [];
   const storageCalls = [];
   const motion = { matches: reduced };
   let now = 0;
@@ -126,6 +127,8 @@ function harness({ reduced = false, matchMedia = true, storage = new Map(), stor
   document.addEventListener = (...args) => listen(documentListeners, ...args);
   const context = vm.createContext({
     document,
+    location: { assign: (url) => visits.push(['location', url]) },
+    Turbo: turbo ? { session: { drive: true }, visit: (url) => visits.push(['turbo', url]) } : undefined,
     Node: { ELEMENT_NODE: 1 },
     MutationObserver: class {
       constructor(callback) { this.callback = callback; this.records = []; observers.push(this); }
@@ -178,6 +181,7 @@ function harness({ reduced = false, matchMedia = true, storage = new Map(), stor
     const root = marked(options.parent || container, '');
     if (id !== null) root.setAttribute('data-b270-completion-event', id);
     root.setAttribute('data-b270-day', '27');
+    if (nextDay) root.setAttribute('data-b270-completion-next-day-url', nextDay);
     root.setAttribute('data-turbo-temporary', '');
     root.hidden = true;
     root.setAttribute('aria-hidden', 'true');
@@ -207,7 +211,7 @@ function harness({ reduced = false, matchMedia = true, storage = new Map(), stor
   };
   const initial = makeCompletion();
   return {
-    context, document, documentListeners, windowListeners, timers, rafs, requests, storage, storageCalls,
+    context, document, documentListeners, windowListeners, timers, rafs, requests, storage, storageCalls, visits,
     observers, effects, motion, container, outside, element, makeCompletion, ...initial,
     evaluate: () => vm.runInContext(source, context, { filename, timeout: 1000 }),
     emit,
@@ -250,6 +254,44 @@ function setup(options) {
   h.flushMutations();
   return h;
 }
+for (const [turbo, method] of [[true, 'turbo'], [false, 'location']]) {
+  test(`a finished dove advances once via ${method}, never during the Scripture hold`, () => {
+    const nextDay = '/daily-bread/day/28';
+    const h = setup({ nextDay, turbo });
+    startFlight(h);
+    assert.deepEqual(h.visits, []);
+    h.animation();
+    disposed(h);
+    h.animation();
+    h.advance(flightFallback);
+    assert.deepEqual(h.visits, [[method, nextDay]]);
+  });
+}
+
+for (const [action, stop] of [
+  ['Escape', (h) => h.key()], ['animation cancellation', (h) => h.animation('animationcancel')],
+  ['manual navigation', (h) => h.emit('turbo:visit')], ['missing animation', (h) => h.advance(flightFallback)]
+]) {
+  test(`${action} does not advance to the next day`, () => {
+    const h = setup({ nextDay: '/daily-bread/day/28' });
+    startFlight(h);
+    stop(h);
+    h.animation();
+    h.advance(flightFallback);
+    assert.deepEqual(h.visits, []);
+  });
+}
+
+for (const options of [{ reduced: true }, { dove: false }, { nextDay: undefined }]) {
+  test(`no automatic navigation without an animated flight and a next day: ${JSON.stringify(options)}`, () => {
+    const h = setup({ nextDay: '/daily-bread/day/28', ...options });
+    h.paint();
+    h.advance(expectedDelay(h, options.reduced) + flightFallback);
+    h.animation();
+    assert.deepEqual(h.visits, []);
+  });
+}
+
 function visible(root, expected = true) { assert.equal(root.classList.contains('is-visible'), expected); }
 function flying(dove, expected = true) { assert.equal(dove.classList.contains(flightClass), expected); }
 function idle(h) { assert.equal(h.timers.size, 0); assert.equal(h.rafs.size, 0); }
@@ -744,7 +786,7 @@ for (const phase of ['before rAF', 'holding', 'flying', 'fading']) {
     h.flushMutations();
     assert.equal(h.context.Bible270CompletionUI, singleton);
     assert.equal(h.observers.length, 1);
-    assert.deepEqual([...h.documentListeners.keys()].sort(), ['animationcancel', 'animationend', 'keydown', 'turbo:before-cache', 'turbo:before-render', 'turbo:load']);
+    assert.deepEqual([...h.documentListeners.keys()].sort(), ['animationcancel', 'animationend', 'keydown', 'turbo:before-cache', 'turbo:before-render', 'turbo:load', 'turbo:visit']);
     assert.deepEqual([...h.windowListeners.keys()].sort(), ['pagehide', 'pageshow']);
     for (const listeners of [...h.documentListeners.values(), ...h.windowListeners.values()]) assert.equal(listeners.length, 1);
     assert.equal(h.effects.length, effectCount);

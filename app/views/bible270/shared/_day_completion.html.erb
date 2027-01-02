@@ -1,7 +1,9 @@
-<%# locals: (day:, reader:, completion_event_id:) %>
+<%# locals: (day:, reader:, completion_event_id:, next_day_url: nil) %>
 <% frame = Bible270::ScriptureFrames.random(reader: reader, session: session) %>
 <div class="b270-completion" data-b270-completion data-b270-day="<%= day %>"
-     data-b270-completion-event="<%= completion_event_id %>" data-turbo-temporary hidden>
+     data-b270-completion-event="<%= completion_event_id %>"
+     <%= tag.attributes(data: { b270_completion_next_day_url: next_day_url }) if next_day_url && !reader&.completion_dove_disabled? %>
+     data-turbo-temporary hidden>
   <% if frame %>
     <div class="b270-completion-frame" data-b270-completion-frame role="region" aria-label="Day <%= day %> completion Scripture">
       <%= render "bible270/shared/scripture_frame", frame: frame %>

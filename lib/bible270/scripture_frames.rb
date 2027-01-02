@@ -8,6 +8,14 @@ module Bible270
   module ScriptureFrames
     Entry = Struct.new(:id, :reference, :translation, :text, :attribution, keyword_init: true)
     OTHER_QUOTATION = 'OTHER'
+    THEME_PASSAGES = {
+      'moonlight' => 'default:psalm-8-3-4',
+      'cedar' => 'default:psalm-92-12-14',
+      'papyrus' => 'default:revelation-5-9',
+      'meadow' => 'default:matthew-6-28-30',
+      'ocean' => 'default:psalm-95-5',
+      'forest' => 'default:psalm-1-1-3-nkjv'
+    }.freeze
     BUNDLED_PATH = File.expand_path('../../config/scripture_frames.yml', __dir__)
     LIMITS = { 'reference' => 200, 'translation' => 40, 'text' => 4000, 'attribution' => 500 }.freeze
     DISABLED_DEFAULT_PREFIX = 'scripture-frame-disabled:'
@@ -119,15 +127,17 @@ module Bible270
       false
     end
 
-    def disabled_default_ids
-      return [] unless default_settings_available?
+    def disabled_default_ids(frames = defaults)
+      initially_disabled = THEME_PASSAGES.values & frames.map(&:id)
+      return initially_disabled unless default_settings_available?
 
-      Bible270::Setting.where('key LIKE ?', "#{DISABLED_DEFAULT_PREFIX}%").pluck(:key, :value).filter_map do |key, value|
-        id = key.delete_prefix(DISABLED_DEFAULT_PREFIX)
-        id if value == 'true' && id.match?(DEFAULT_ID_PATTERN)
+      overrides = Bible270::Setting.where('key LIKE ?', "#{DISABLED_DEFAULT_PREFIX}%").pluck(:key, :value).to_h do |key, value|
+        [key.delete_prefix(DISABLED_DEFAULT_PREFIX), value]
       end
+      explicitly_disabled = overrides.keys.select { |id| overrides[id] == 'true' && id.match?(DEFAULT_ID_PATTERN) }
+      (initially_disabled.reject { |id| overrides[id] == 'false' } | explicitly_disabled)
     rescue ActiveRecord::StatementInvalid, ActiveRecord::ConnectionNotEstablished
-      []
+      initially_disabled
     end
 
     def set_default_enabled!(id, enabled:)
@@ -138,17 +148,18 @@ module Bible270
       raise ArgumentError, DEFAULT_SETTINGS_UNAVAILABLE unless default_settings_available?
 
       key = "#{DISABLED_DEFAULT_PREFIX}#{id}"
-      if enabled
+      if enabled && !THEME_PASSAGES.value?(id)
         Bible270::Setting.where(key: key).delete_all
       else
-        default_disable_setting(key).update!(value: 'true')
+        value = (!enabled).to_s
+        default_disable_setting(key, value).update!(value: value)
       end
     rescue ActiveRecord::StatementInvalid, ActiveRecord::ConnectionNotEstablished
       raise ArgumentError, DEFAULT_SETTINGS_UNAVAILABLE, cause: nil
     end
 
-    def default_disable_setting(key)
-      Bible270::Setting.find_by(key: key) || Bible270::Setting.create_or_find_by!(key: key) { |setting| setting.value = 'true' }
+    def default_disable_setting(key, value)
+      Bible270::Setting.find_by(key: key) || Bible270::Setting.create_or_find_by!(key: key) { |setting| setting.value = value }
     rescue ActiveRecord::RecordInvalid => e
       # The uniqueness validator can observe a concurrent insert before the DB constraint does.
       raise unless e.record.errors.of_kind?(:key, :taken)
@@ -158,14 +169,14 @@ module Bible270
     private_class_method :default_disable_setting
 
     def enabled_default(id)
-      return if disabled_default_ids.include?(id)
-
-      defaults.find { |frame| frame.id == id }
+      frame = defaults.find { |entry| entry.id == id }
+      frame if frame && !disabled_default_ids([frame]).include?(id)
     end
 
     def random(exclude: nil, reader: nil, session: nil)
-      disabled_ids = disabled_default_ids
-      pool = defaults.reject { |frame| disabled_ids.include?(frame.id) }
+      frames = defaults
+      disabled_ids = disabled_default_ids(frames)
+      pool = frames.reject { |frame| disabled_ids.include?(frame.id) }
       if custom_available?
         pool += Bible270::ScriptureFrame.enabled.map do |frame|
           Entry.new(id: "custom:#{frame.id}", reference: frame.reference,

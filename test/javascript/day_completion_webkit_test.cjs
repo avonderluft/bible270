@@ -178,14 +178,22 @@ test('WebKit renders the real completion dove on mobile and desktop', {
         } finally { await context.close(); }
       });
     }
-    await t.test('free-running iPhone flight paints a growing bird and cleans up on animationend', async () => {
+    await t.test('free-running iPhone flight paints a growing bird and opens the next day on animationend', async () => {
       const context = await browser.newContext(devices['iPhone 13']);
       try {
         const page = await context.newPage();
-        await page.route('**/*', (route) => route.abort());
-        await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head>
-          <body class="b270" data-display-mode="dark"><div class="b270-completion" data-b270-completion data-b270-completion-event="webkit-live" hidden>
-          <div class="b270-completion-frame" data-b270-completion-frame>${figure}</div>${dove}</div></body></html>`);
+        const firstDay = 'https://bible270.test/day/1';
+        const nextDay = 'https://bible270.test/day/2';
+        await page.route('**/*', (route) => {
+          if (route.request().url() === firstDay) {
+            return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${styles}</head>
+              <body class="b270" data-display-mode="dark"><div class="b270-completion" data-b270-completion data-b270-completion-event="webkit-live" data-b270-completion-next-day-url="/day/2" hidden>
+              <div class="b270-completion-frame" data-b270-completion-frame>${figure}</div>${dove}</div></body></html>` });
+          }
+          if (route.request().url() === nextDay) return route.fulfill({ contentType: 'text/html', body: '<h1>Day 2</h1>' });
+          return route.abort();
+        });
+        await page.goto(firstDay);
         await page.evaluate(() => {
           const passage = document.querySelector('[data-b270-scripture-text]');
           passage.textContent = 'The LORD is my shepherd,\nI shall not want.';
@@ -217,7 +225,10 @@ test('WebKit renders the real completion dove on mobile and desktop', {
         assert.ok(footprints[0] > 20, `a visible bird appears early in flight: ${footprints}`);
         assert.ok(footprints[1] > footprints[0] * 1.3 && footprints[2] > footprints[1] * 1.3,
           `painted pixels grow with the bird instead of staying tiny or flashing: ${footprints}`);
-        await page.waitForSelector('[data-b270-completion]', { state: 'detached', timeout: 4000 });
+        assert.equal(page.url(), firstDay, 'the reader stays on the completed day while the dove is flying');
+        await page.waitForURL(nextDay, { timeout: 4000 });
+        assert.equal(await page.locator('h1').textContent(), 'Day 2');
+        assert.equal(await page.locator('[data-b270-completion]').count(), 0);
       } finally { await context.close(); }
     });
   } finally { await browser.close(); }

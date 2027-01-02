@@ -40,7 +40,8 @@
 
   <% if complete %>
     <% if just_completed && completion_event_id %>
-      <%= render "bible270/shared/day_completion", day: day, reader: reader, completion_event_id: completion_event_id %>
+      <%= render "bible270/shared/day_completion", day: day, reader: reader, completion_event_id: completion_event_id,
+                 next_day_url: (day_path(next_day) if next_day) %>
     <% end %>
     <div class="b270-day-complete" role="status" aria-live="polite"
          <%= tag.attributes(data: completion_data) %>>

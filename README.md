@@ -431,7 +431,7 @@ For a host Content Security Policy (CSP), add `https://www.youtube-nocookie.com`
 
 Hover over the bread icon for **3 seconds**, or open it immediately by tap, click, or Enter/Space. The random, theme-matched frame closes when you leave a hover preview, press Escape, click outside, or select the bread again.
 
-Completion frames stay fully visible for **5.5–30 seconds**, based on passage length. The optional dove flies toward the reader and fills the screen with light before fading with the frame. Disabling the dove keeps the frame. Reduced-motion users see a static frame; Escape dismisses it.
+Completion frames stay fully visible for **5.5–30 seconds**, based on passage length. The optional dove flies toward the reader and fills the screen with light before fading with the frame. After the dove finishes, the next day opens automatically if there is one. If the dove is disabled, reduced motion is on, or you dismiss the animation with Escape, you stay on the current day.
 
 The popup and completion frames share a shuffled rotation: each enabled text is selected before repeating, without back-to-back repeats when alternatives exist. Changing the available texts starts a fresh round. Migration `20260101000029` saves signed-in readers' rotation across visits and devices; visitors and installations awaiting migration use browser-session rotation.
 
@@ -443,7 +443,7 @@ The [bundled YAML catalog](config/scripture_frames.yml) supplies the defaults in
 
 Custom passages come first in biblical order, then quotations and defaults. **Preview** opens the reader-facing frame in your theme, without animation or a timer. Hover or focus a heading for plain text; select it to expand. Use text you have permission to reproduce.
 
-**Custom texts are stored in the database and supplement, not change, the YAML catalog.** Texts and enable/disable choices persist across runs. Defaults start enabled and cannot be edited or deleted. Custom texts require migration `20260101000027`.
+**Custom texts are stored in the database and supplement, not change, the YAML catalog.** Texts and enable/disable choices persist across runs. Bundled texts cannot be edited or deleted. The six theme passages start disabled; enable them in Admin to use them in theme reveals and random frames. Custom texts require migration `20260101000027`.
 
 **TODO:** Add [YouVersion API](https://developers.youversion.com/) lookup by reference and translation, with server-side credentials and required licensing and attribution.
 

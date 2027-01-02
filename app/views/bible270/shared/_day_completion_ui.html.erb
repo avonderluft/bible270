@@ -68,8 +68,14 @@
       else dispose(state);
     }
 
-    function endFlight(state) {
-      if (current(state) && !state.finishing) dispose(state);
+    function endFlight(state, advance) {
+      if (!current(state) || state.finishing) return;
+      const nextDay = state.element.dataset.b270CompletionNextDayUrl;
+      dispose(state);
+      if (!advance || !nextDay) return;
+
+      if (window.Turbo?.session?.drive) window.Turbo.visit(nextDay);
+      else window.location.assign(nextDay);
     }
 
     function holdDuration(state) {
@@ -87,11 +93,11 @@
       state.flying = true;
       state.element.classList.add("is-flying");
       state.dove.classList.add("b270-completion-dove-active");
-      // animationend is authoritative; the fallback also cleans up when CSS
-      // animations are blocked or a browser drops the event.
+      // A missing animation event must not leave the overlay open. Only
+      // advance on fallback if the browser actually started the flight.
       const flight = state.dove.getAnimations?.().find((animation) => animation.animationName === "b270-dove-flight");
       const duration = flight?.effect.getComputedTiming().endTime ?? 1600;
-      later(state, () => endFlight(state), duration + 200);
+      later(state, () => endFlight(state, flight?.playState === "finished"), duration + 200);
     }
 
     function initialize(element) {
@@ -143,13 +149,16 @@
 
     ["animationend", "animationcancel"].forEach((name) => {
       document.addEventListener(name, (event) => {
-        if (active?.flying && event.animationName === "b270-dove-flight" && event.target === active.dove) endFlight(active);
+        if (active?.flying && event.animationName === "b270-dove-flight" && event.target === active.dove) {
+          endFlight(active, name === "animationend");
+        }
       });
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && active) finish(active);
     });
     document.addEventListener("turbo:load", () => reset());
+    document.addEventListener("turbo:visit", cleanup);
     document.addEventListener("turbo:before-cache", cleanup);
     document.addEventListener("turbo:before-render", cleanup);
     window.addEventListener("pagehide", cleanup);
