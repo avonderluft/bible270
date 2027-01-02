@@ -1,0 +1,6 @@
+<%# locals: (runs:) %>
+<% if runs.present? %>
+  <% plan, dates = runs.max_by { |_plan, completed_on| completed_on.max } %>
+  <% label = { Bible270::Plan::DAYS => 'Bible 270', Bible270::Plan::EXTENDED_DAYS => 'Bible 270 +95' }.fetch(plan, plan) %>
+  <p class="b270-past-completions">Previously completed <%= label %> · <%= time_tag(dates.max, format: '%b %-d, %Y') %></p>
+<% end %>

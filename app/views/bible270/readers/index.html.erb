@@ -21,8 +21,10 @@
             <% completed = @days_completed[r.id].to_i %>
             <% today_day = @reader_today_days[r.id] %>
             <% days = r.plan_days %>
-            <% plan_label = schedule_name || ('Bible 270 +95' if days > Bible270::Plan::DAYS) %>
-            <% if plan_label %><div class="sub b270-community-plan"><%= plan_label %></div><% end %>
+            <% plan_label = schedule_name || (days > Bible270::Plan::DAYS ? 'Bible 270 +95' : 'Bible 270') %>
+            <div class="sub"><span class="b270-community-plan"><%= plan_label %></span>
+              <% if (started_on = @reader_start_dates[r.id]) %>· Started <%= time_tag(started_on, format: '%b %-d, %Y') %><% end %>
+            </div>
             <div class="b270-reader-progress">
               <div class="b270-bar" role="progressbar" aria-label="<%= r.display_name %>: reading progress"
                    aria-valuemin="0" aria-valuemax="<%= days %>" aria-valuenow="<%= completed %>"
@@ -45,6 +47,7 @@
             <% if finished_on %>
               <div class="sub b270-community-completion">Completed <%= finished_days %> days<%= " of #{schedule_name}" if schedule_name %> · <%= time_tag(finished_on, format: '%b %-d, %Y') %></div>
             <% end %>
+            <%= render 'bible270/readers/past_completions', runs: @past_completions[r.id] %>
             <% if @show_admin_progress %>
               <div class="sub b270-community-status"><%= r.progress_status(completed_days: completed) %></div>
             <% end %>

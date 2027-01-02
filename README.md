@@ -30,7 +30,7 @@ The Old Testament and Revelation 22 finish on day 270 alongside Psalm 1. Daily r
 
 Use **Profile → Plan length** to choose a plan or follow the run default. Admins can make the same choice on a reader’s Admin page. Turning +95 on or off within Bible 270 keeps the current attempt. Switching to a different schedule requires confirmation and starts at Day 1 today.
 
-Use **Profile → Restart your plan** to start again, even on the same plan. Your group stays on its schedule, and old check-offs are kept as history. The public **Reflections** page shares posts across plans with their original passages where known.
+Use **Profile → Restart your plan** to start again, even on the same plan. Your group stays on its schedule, and old check-offs are kept as history. Your public profile and Community show current progress separately from past completions. The public **Reflections** page shares posts across plans with their original passages where known.
 
 Use **My Progress → Print checklist** for a compact black-and-white copy of your plan, with a box for each passage.
 

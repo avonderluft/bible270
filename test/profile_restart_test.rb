@@ -101,6 +101,56 @@ if RAILS_LOADED
       assert_equal old_checkoffs, @old_attempt.checkoffs.order(:id).map(&:attributes)
     end
 
+    def test_other_readers_see_the_new_attempt_and_a_separate_previous_completion
+      completed_at = Time.current - 1.day
+      rows = (1..Bible270::Plan::DAYS).flat_map do |day|
+        Bible270::Plan.present_tracks(day).flat_map do |track|
+          Array.new(Bible270::Plan.part_count(day, track)) do |part|
+            { reader_id: @reader.id, participation_id: @old_attempt.id, day: day, track: track, part: part,
+              created_at: completed_at, updated_at: completed_at }
+          end
+        end
+      end
+      Bible270::Checkoff.insert_all!(rows)
+      @reader.comments.create!(day: 1, body: 'Reflection from the earlier attempt.')
+      viewer = open_session
+      _record, token = Bible270::SignInToken.issue!(@other.email)
+      viewer.get "#{mount}/sign_in/email/#{token}"
+      public_profile = "#{mount}/readers/#{@reader.id}"
+      viewer.get public_profile
+      viewer.assert_select '.b270-reader-current-progress', text: %r{270 of 270 days complete}
+      viewer.assert_select '.b270-past-completions', count: 0
+
+      sign_in
+      post restart_path, params: restart_params('365')
+      assert_restarted(365)
+      assert_equal rows.size, @old_attempt.reload.checkoffs.count
+      start = @today.iso8601
+      finish = (@today - 1).iso8601
+      viewer.get public_profile
+      viewer.assert_select '.b270-reader-current-progress', text: %r{Current plan: Bible 270 \+95 · 0 of 365 days complete}
+      viewer.assert_select ".b270-reader-current-progress time[datetime='#{start}']"
+      viewer.assert_select '.b270-grid .b270-cell.complete, .b270-grid .b270-cell.partial', count: 0
+      viewer.assert_select '.b270-grid .b270-cell.talk', text: '1'
+      viewer.assert_select '.b270-gridnote', text: %r{not check-offs}
+      viewer.assert_select '.b270-cbody', text: 'Reflection from the earlier attempt.'
+      viewer.assert_select ".b270-past-completions time[datetime='#{finish}']"
+
+      viewer.get "#{mount}/community"
+      viewer.assert_select '.b270-bar[aria-valuemax="365"][aria-valuenow="0"]', count: 1
+      viewer.assert_select ".b270-community-reader-details .b270-community-plan + time[datetime='#{start}']"
+      viewer.assert_select '.b270-community-completion', count: 0
+      viewer.assert_select '.b270-past-completions', text: %r{Previously completed Bible 270}
+      viewer.assert_select ".b270-past-completions time[datetime='#{finish}']"
+
+      @reader.mark_day_complete!(2)
+      viewer.get public_profile
+      viewer.assert_select '.b270-grid .b270-cell.complete', count: 1, text: '2'
+      viewer.get "#{mount}/community"
+      viewer.assert_select '.b270-bar[aria-valuemax="365"][aria-valuenow="1"]', count: 1
+      viewer.assert_select ".b270-past-completions time[datetime='#{finish}']"
+    end
+
     def test_replayed_form_cannot_restart_the_new_attempt
       sign_in
       old_form = restart_params('270')

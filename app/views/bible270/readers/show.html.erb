@@ -3,7 +3,7 @@
 <% profile_membership = @reader.participation %>
 <% profile_schedule = profile_membership ? profile_membership.schedule : b270_current_run_schedule %>
 <% profile_days = profile_membership ? profile_membership.plan_days : b270_current_run_days %>
-<% profile_plan_name = b270_fixed_schedule_name(profile_schedule) %>
+<% profile_plan_name = b270_fixed_schedule_name(profile_schedule) || (profile_days > Bible270::Plan::DAYS ? 'Bible 270 +95' : 'Bible 270') %>
 <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px">
   <%= b270_avatar(@reader, size: 72, loading: 'eager') %>
   <div>
@@ -11,7 +11,11 @@
     <% if signed_in? && current_reader.id == @reader.id %>
       <p style="margin:2px 0 0"><%= link_to 'Edit your name', profile_path, class: 'b270-linkbtn' %></p>
     <% end %>
-    <p style="margin:2px 0 0;color:var(--faint);font-size:14px"><%= "#{profile_plan_name} · " if profile_plan_name %><%= @days_completed %> of <%= profile_days %> days complete · <%= @reader.completion_percent %>%</p>
+    <p class="b270-reader-current-progress" style="margin:2px 0 0;color:var(--faint);font-size:14px">
+      <%= 'Current plan: ' unless @reader.alumni? %><%= profile_plan_name %> · <%= @days_completed %> of <%= profile_days %> days complete · <%= @reader.completion_percent %>%
+      <% if (started_on = profile_membership&.effective_start_date) %>· Started <%= time_tag(started_on, format: '%b %-d, %Y') %><% end %>
+    </p>
+    <%= render 'bible270/readers/past_completions', runs: @past_completions %>
   </div>
 </div>
 

@@ -11,8 +11,10 @@ module Bible270
       return unless signed_in?
 
       @days_completed = Reader.completed_days_by_id
+      @reader_start_dates = community_start_dates
       @reader_today_days = community_today_days
       @completions = community_completions
+      @past_completions = Participation.completed_runs_by_reader(@readers.map(&:id))
     end
 
     # The reader's own progress. Deliberately open to visitors: the panel shows an
@@ -52,6 +54,7 @@ module Bible270
       redirect_to(community_path, alert: 'Reader not found.') and return unless @reader
 
       @days_completed = @reader.days_completed
+      @past_completions = Participation.completed_runs_by_reader([@reader.id])[@reader.id] unless @reader.alumni?
       @recent_comments = recent_reflections(@reader, limit: 20)
     end
 
@@ -87,14 +90,17 @@ module Bible270
       end
     end
 
-    def community_today_days
+    def community_start_dates
       # Resolve the shared schedule once, not with a settings query for every reader.
       shared_start = Setting.run_start_date
+      @readers.to_h { |reader| [reader.id, reader.participation.personal_start_date || shared_start] }
+    end
+
+    def community_today_days
       today = Bible270.today
       @readers.to_h do |reader|
-        start = reader.participation.personal_start_date || shared_start
         days = reader.plan_days
-        day = Plan.day_for(today, start, clamp: false, days: days)
+        day = Plan.day_for(today, @reader_start_dates[reader.id], clamp: false, days: days)
         [reader.id, Plan.valid_day?(day, days: days) ? day : nil]
       end
     end

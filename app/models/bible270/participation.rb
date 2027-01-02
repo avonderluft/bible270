@@ -112,6 +112,8 @@ module Bible270
 
     def self.completed_runs_by_reader(reader_ids)
       history = where(reader_id: reader_ids, active: false).preload(:plan_run).to_a
+      return {} if history.empty?
+
       days_completed = Checkoff.completed_days_by_participation(history.map(&:id))
       finished = history.select { |membership| days_completed[membership.id] == membership.plan_days }
       # The last written check-off can belong to any day, not necessarily day 270 or 365.
